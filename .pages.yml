@@ -1,0 +1,253 @@
+# Pages CMS 설정 (https://app.pagescms.org)
+# 이 파일 덕분에 브라우저에서 폼으로 내용을 고치고 사진과 문서(PDF 등)를 올릴 수 있습니다.
+media:
+  - name: images
+    label: 사진
+    input: images
+    output: images
+  - name: files
+    label: 문서 (PDF 등)
+    input: files
+    output: files
+
+components:
+  gallery:
+    label: 사진
+    type: object
+    list: true
+    fields:
+      - { name: src, label: 사진 파일, type: image, options: { media: images } }
+      - { name: caption, label: 설명 (영어), type: string }
+      - { name: caption_ko, label: 설명 (한국어), type: string }
+  documents:
+    label: 문서 (PDF 등)
+    description: "파일을 올리면 이 항목에 문서 열기 버튼이 생깁니다. 버튼 이름을 비우면 파일 이름이 표시됩니다."
+    type: object
+    list: true
+    fields:
+      - { name: file, label: 파일, type: file, options: { media: files } }
+      - { name: label, label: 버튼 이름 (영어), type: string }
+      - { name: label_ko, label: 버튼 이름 (한국어), type: string }
+  links:
+    label: 링크 버튼
+    description: "주소를 적으면 이 항목에 그 페이지로 가는 버튼이 생깁니다. 버튼 이름을 비우면 주소가 표시됩니다."
+    type: object
+    list: true
+    fields:
+      - { name: label, label: 버튼 이름 (영어), type: string }
+      - { name: label_ko, label: 버튼 이름 (한국어), type: string }
+      - { name: url, label: 주소, type: string }
+  points:
+    label: 세부 항목
+    type: object
+    list: true
+    fields:
+      - { name: text, label: 영어, type: text }
+      - { name: text_ko, label: 한국어, type: text }
+
+content:
+  - name: profile
+    label: 프로필
+    type: file
+    path: content/profile.yml
+    fields:
+      - { name: name, label: 이름 (영어), type: string }
+      - { name: name_ko, label: 이름 (한국어), type: string }
+      - name: sequence
+        label: 인트로 서열
+        description: "첫 화면에서 접히는 아미노산 서열입니다. 구간마다 글자와, 서열 아래에 붙는 주석을 적습니다. 주석을 비우면 연결부(예: GSG)로만 표시됩니다."
+        type: object
+        list: true
+        fields:
+          - { name: residues, label: "글자 (아미노산 한 글자 코드, B·J·X·Z 제외)", type: string }
+          - { name: label, label: 주석 (영어), type: string }
+          - { name: label_ko, label: 주석 (한국어), type: string }
+      - { name: headline, label: 한 줄 소개 (영어), type: text }
+      - { name: headline_ko, label: 한 줄 소개 (한국어), type: text }
+      - { name: affiliation, label: 소속 (영어), type: string }
+      - { name: affiliation_ko, label: 소속 (한국어), type: string }
+      - { name: location, label: 지역 (영어), type: string }
+      - { name: location_ko, label: 지역 (한국어), type: string }
+      - { name: photo, label: 프로필 사진, type: image, options: { media: images } }
+      - { name: show_placeholders, label: 사진이 없는 자리에 "사진 추가 예정" 상자 보이기, type: boolean }
+      - { name: about, label: 소개글 (영어), type: text }
+      - { name: about_ko, label: 소개글 (한국어), type: text }
+      - name: interests
+        label: 연구 관심 분야
+        type: object
+        list: true
+        fields:
+          - { name: label, label: 영어, type: string }
+          - { name: label_ko, label: 한국어, type: string }
+      - { name: email, label: 이메일, type: string, description: "비워두면 이메일 버튼과 하단 연락처가 사라집니다." }
+      - { name: resume, label: 레주메 (PDF), type: file, options: { media: files }, description: "PDF를 올리면 첫 화면에 레주메 버튼이 생깁니다. 비워두면 버튼이 사라집니다." }
+      - name: links
+        label: 그 밖의 링크 버튼
+        description: "주소가 비어 있는 버튼은 사이트에 나타나지 않습니다."
+        type: object
+        list: true
+        fields:
+          - { name: label, label: 버튼 이름, type: string }
+          - { name: url, label: 주소, type: string }
+
+  - name: experience
+    label: 연구 경력
+    type: file
+    path: content/experience.yml
+    fields:
+      - name: items
+        label: 연구 경력
+        type: object
+        list: true
+        fields:
+          - { name: title, label: 직함 (영어), type: string }
+          - { name: title_ko, label: 직함 (한국어), type: string }
+          - { name: short, label: "타임라인 줄 이름 (영어, 18자 이내 권장)", type: string }
+          - { name: short_ko, label: 타임라인 줄 이름 (한국어), type: string }
+          - { name: org, label: 기관, type: string }
+          - { name: lab, label: 연구실 (영어), type: string }
+          - { name: lab_ko, label: 연구실 (한국어), type: string }
+          - { name: pi, label: 지도교수 (영어), type: string }
+          - { name: pi_ko, label: 지도교수 (한국어), type: string }
+          - { name: start, label: 시작 (YYYY-MM), type: string }
+          - { name: end, label: "종료 (YYYY-MM, 진행 중이면 비워두기)", type: string }
+          - { name: location, label: 지역 (영어), type: string }
+          - { name: location_ko, label: 지역 (한국어), type: string }
+          - { name: summary, label: 요약 (영어), type: text }
+          - { name: summary_ko, label: 요약 (한국어), type: text }
+          - { name: points, component: points }
+          - { name: links, component: links }
+          - { name: logo, label: "로고 또는 대표 사진 (날짜 아래에 작게 표시)", type: image, options: { media: images } }
+          - { name: logo_dark, label: "다크 모드용 로고 (선택)", type: image, options: { media: images } }
+          - { name: documents, component: documents }
+          - { name: images, component: gallery }
+          - { name: hide_from_timeline, label: 타임라인에서 숨기기, type: boolean }
+
+  - name: projects
+    label: 프로젝트 · 활동
+    type: file
+    path: content/projects.yml
+    fields:
+      - name: items
+        label: 프로젝트 · 활동
+        type: object
+        list: true
+        fields:
+          - { name: title, label: 제목 (영어), type: string }
+          - { name: title_ko, label: 제목 (한국어), type: string }
+          - { name: short, label: "타임라인 줄 이름 (영어, 18자 이내 권장)", type: string }
+          - { name: short_ko, label: 타임라인 줄 이름 (한국어), type: string }
+          - { name: subtitle, label: 부제 (영어), type: string }
+          - { name: subtitle_ko, label: 부제 (한국어), type: string }
+          - { name: date, label: "시기 (한 시점이면 여기에: YYYY-MM 또는 YYYY)", type: string }
+          - { name: start, label: "시작 (기간이면 여기에: YYYY-MM)", type: string, description: "시작을 적은 항목만 타임라인에 나타납니다." }
+          - { name: end, label: "종료 (YYYY-MM, 진행 중이면 present)", type: string }
+          - { name: summary, label: 설명 (영어), type: text }
+          - { name: summary_ko, label: 설명 (한국어), type: text }
+          - { name: points, component: points }
+          - { name: award, label: 관련 수상 (영어), type: string }
+          - { name: award_ko, label: 관련 수상 (한국어), type: string }
+          - { name: tags, label: 태그 (영어), type: string, list: true }
+          - { name: tags_ko, label: 태그 (한국어), type: string, list: true }
+          - { name: links, component: links }
+          - { name: logo, label: "로고 또는 대표 사진 (날짜 아래에 작게 표시)", type: image, options: { media: images } }
+          - { name: logo_dark, label: "다크 모드용 로고 (선택)", type: image, options: { media: images } }
+          - { name: documents, component: documents }
+          - { name: images, component: gallery }
+          - { name: hide_from_timeline, label: 타임라인에서 숨기기, type: boolean }
+
+  - name: awards
+    label: 수상 · 장학
+    type: file
+    path: content/awards.yml
+    fields:
+      - name: items
+        label: 수상 · 장학
+        type: object
+        list: true
+        fields:
+          - { name: title, label: 이름 (영어), type: string }
+          - { name: title_ko, label: 이름 (한국어), type: string }
+          - { name: short, label: "타임라인 줄 이름 (영어, 18자 이내 권장)", type: string }
+          - { name: short_ko, label: 타임라인 줄 이름 (한국어), type: string }
+          - { name: issuer, label: 수여 기관 (영어), type: string }
+          - { name: issuer_ko, label: 수여 기관 (한국어), type: string }
+          - { name: date, label: "받은 시점 또는 수혜 시작 (YYYY-MM)", type: string }
+          - { name: end, label: "수혜 종료 (YYYY-MM, 계속이면 present, 한 번 받은 상이면 비워두기)", type: string }
+          - name: category
+            label: 분류
+            type: select
+            options:
+              values:
+                - { value: fellowship, label: 펠로우십 }
+                - { value: scholarship, label: 장학금 }
+                - { value: award, label: 수상 }
+                - { value: selection, label: 선발 }
+          - { name: description, label: 설명 (영어), type: text }
+          - { name: description_ko, label: 설명 (한국어), type: text }
+          - { name: points, component: points }
+          - { name: links, component: links }
+          - { name: logo, label: "로고 또는 대표 사진 (날짜 아래에 작게 표시)", type: image, options: { media: images } }
+          - { name: logo_dark, label: "다크 모드용 로고 (선택)", type: image, options: { media: images } }
+          - { name: documents, component: documents }
+          - { name: images, component: gallery }
+          - { name: hide_from_timeline, label: 타임라인에서 숨기기, type: boolean }
+
+  - name: education
+    label: 학력
+    type: file
+    path: content/education.yml
+    fields:
+      - name: items
+        label: 학력
+        type: object
+        list: true
+        fields:
+          - { name: school, label: 학교 (영어), type: string }
+          - { name: school_ko, label: 학교 (한국어), type: string }
+          - { name: short, label: "타임라인 줄 이름 (영어, 18자 이내 권장)", type: string }
+          - { name: short_ko, label: 타임라인 줄 이름 (한국어), type: string }
+          - { name: degree, label: 과정 (영어), type: string }
+          - { name: degree_ko, label: 과정 (한국어), type: string }
+          - { name: start, label: "시작 (YYYY-MM 또는 YYYY)", type: string }
+          - { name: end, label: "종료 (재학 중이면 비워두기)", type: string }
+          - { name: details, component: points }
+          - { name: links, component: links }
+          - { name: logo, label: "로고 또는 대표 사진 (날짜 아래에 작게 표시)", type: image, options: { media: images } }
+          - { name: logo_dark, label: "다크 모드용 로고 (선택)", type: image, options: { media: images } }
+          - { name: documents, component: documents }
+          - { name: hide_from_timeline, label: 타임라인에서 숨기기, type: boolean }
+
+  - name: skills
+    label: 기술 · 언어 · 자격
+    type: file
+    path: content/skills.yml
+    fields:
+      - name: skills
+        label: 기술 묶음
+        type: object
+        list: true
+        fields:
+          - { name: group, label: 묶음 이름 (영어), type: string }
+          - { name: group_ko, label: 묶음 이름 (한국어), type: string }
+          - { name: items, label: 항목 (영어), type: string, list: true }
+          - { name: items_ko, label: "항목 (한국어, 비우면 영어 그대로)", type: string, list: true }
+      - name: languages
+        label: 외국어
+        type: object
+        list: true
+        fields:
+          - { name: name, label: 언어 (영어), type: string }
+          - { name: name_ko, label: 언어 (한국어), type: string }
+          - { name: level, label: 수준 (영어), type: string }
+          - { name: level_ko, label: 수준 (한국어), type: string }
+      - name: credentials
+        label: 교육 수료 · 소속 단체
+        type: object
+        list: true
+        fields:
+          - { name: title, label: 이름 (영어), type: string }
+          - { name: title_ko, label: 이름 (한국어), type: string }
+          - { name: issuer, label: 기관 (영어), type: string }
+          - { name: issuer_ko, label: 기관 (한국어), type: string }
+          - { name: date, label: 날짜 (YYYY-MM), type: string }

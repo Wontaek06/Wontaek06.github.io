@@ -1,0 +1,68 @@
+# ─────────────────────────────────────────────────────────────
+# 기본 프로필. 영어 필드 + _ko(한국어) 필드. _ko가 비어 있으면 영어가 대신 표시됩니다.
+# ─────────────────────────────────────────────────────────────
+name: Wontaek Oh
+name_ko: 오원택
+
+# 인트로에서 접히는 "아미노산 서열". 구간마다 residues(글자)와 서열 아래에 붙는 주석(label)을 적습니다.
+# residues에는 아미노산 한 글자 코드만 쓸 수 있습니다 (B, J, X, Z 제외). label을 비우면 주석 없이 연결부로 표시됩니다.
+sequence:
+  - residues: WONTAEKOH
+    label: Name
+    label_ko: 이름
+  - residues: GSG
+    label: ""
+    label_ko: ""
+  - residues: CHAPERONE
+    label: Research interest
+    label_ko: 연구 관심사
+  - residues: GSG
+    label: ""
+    label_ko: ""
+  - residues: LIFESCIENCE
+    label: Major
+    label_ko: 전공
+  - residues: GSG
+    label: ""
+    label_ko: ""
+  - residues: DGIST
+    label: Affiliation
+    label_ko: 소속
+
+headline: B.S. student in Life Science at DGIST, interested in chaperone proteins and therapeutic approaches for neurodegenerative diseases.
+headline_ko: 샤페론 단백질과 신경퇴행성 질환 치료에 관심을 둔 DGIST 생명과학 학부생입니다.
+affiliation: Life Science, DGIST
+affiliation_ko: DGIST 생명과학 전공
+location: Daegu, Republic of Korea
+location_ko: 대한민국 대구
+photo: ""
+# true로 바꾸면 사진이 아직 없는 자리에 "사진 추가 예정" 상자가 보입니다.
+show_placeholders: false
+
+about: |
+  I study Life Science at DGIST on the Brain Science track, as a DGIST Presidential Fellow.
+  I am interested in chaperone proteins and in therapeutic approaches for neurodegenerative diseases. As an undergraduate researcher, I currently study how intrinsically disordered regions (IDRs) contribute to liquid–liquid phase separation (LLPS), and I am building my skills in bioinformatics alongside.
+about_ko: |
+  DGIST에서 생명과학을 전공하며 뇌과학 트랙을 이수하고 있습니다. DGIST Presidential Fellowship(DPF) 장학생입니다.
+  샤페론 단백질과 신경퇴행성 질환의 치료 전략에 관심이 있습니다. 현재는 학부연구생으로 단백질의 내재적 비정형 영역(IDR)이 액체-액체 상분리(LLPS)에 기여하는 방식을 연구하고 있으며, 생명정보학 역량도 함께 쌓고 있습니다.
+
+interests:
+  - label: Protein engineering
+    label_ko: 단백질 공학
+  - label: Chaperone proteins
+    label_ko: 샤페론 단백질
+  - label: Neurodegenerative disease therapeutics
+    label_ko: 신경퇴행성 질환 치료
+  - label: IDRs and phase separation
+    label_ko: 내재적 비정형 영역(IDR)과 상분리
+  - label: Bioinformatics
+    label_ko: 생명정보학
+
+# 이메일과 레주메(PDF). 비워두면 사이트에 나타나지 않습니다.
+email: wontaek.polymerase06@dgist.ac.kr
+resume: files/resume.pdf
+
+# 그 밖의 링크 버튼. 주소가 비어 있으면 나타나지 않습니다.
+links:
+  - label: LinkedIn
+    url: https://www.linkedin.com/in/wontaekoh06/

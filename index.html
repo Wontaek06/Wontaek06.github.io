@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wontaek Oh Portfolio</title>
+<meta name="description" content="Research portfolio of Wontaek Oh, Life Science, DGIST.">
+<link rel="stylesheet" href="assets/style.css">
+<script>
+  // Apply the saved theme before first paint.
+  (function () {
+    try {
+      var t = localStorage.getItem('theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+
+<!-- Floating header: only the navigation, drawn as a protein domain map. Language and theme sit at the foot of the first screen and in the footer. -->
+<header class="bar glass" id="bar"><nav class="domain-map" id="domainMap" aria-label="Sections"></nav></header>
+
+<!-- ───────── Intro: sequence → structure ───────── -->
+<section class="hero" id="hero">
+  <div class="hero-sticky">
+    <canvas id="fold" aria-hidden="true"></canvas>
+
+    <div class="hero-text">
+      <p class="eyebrow mono" id="heroAffil"></p>
+      <h1 id="heroName"></h1>
+      <p class="hero-headline" id="heroHeadline"></p>
+      <div class="hero-links" id="heroLinks"></div>
+    </div>
+
+    <div class="hero-foot mono">
+      <div class="stage"><span id="stageA" data-i18n="stage_seq"></span><i><b id="stageBar"></b></i><span id="stageB" data-i18n="stage_fold"></span></div>
+      <p class="hero-hint"><span id="hintScroll" data-i18n="hint_scroll"></span><span id="hintDrag" data-i18n="hint_drag"></span></p>
+      <div class="controls">
+        <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><i></i><button type="button" data-lang="ko">KO</button></div>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle dark / light mode">
+          <svg class="i-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="residue-tip mono" id="tip"></div>
+  </div>
+</section>
+
+<main id="main">
+  <section class="sec" id="about">
+    <header class="sec-head"><p class="sec-range mono" data-range="about"></p><h2 data-i18n="sec_about"></h2></header>
+    <div class="sec-body" id="aboutBody"></div>
+  </section>
+
+  <section class="sec sec--full" id="timeline">
+    <header class="sec-head"><p class="sec-range mono" data-range="timeline"></p><h2 data-i18n="sec_timeline"></h2><p class="sec-note" data-i18n="msa_note"></p></header>
+    <div class="sec-body" id="timelineBody"></div>
+  </section>
+
+  <section class="sec" id="research">
+    <header class="sec-head"><p class="sec-range mono" data-range="research"></p><h2 data-i18n="sec_research"></h2></header>
+    <div class="sec-body" id="researchBody"></div>
+  </section>
+
+  <section class="sec" id="projects">
+    <header class="sec-head"><p class="sec-range mono" data-range="projects"></p><h2 data-i18n="sec_projects"></h2></header>
+    <div class="sec-body" id="projectsBody"></div>
+  </section>
+
+  <section class="sec" id="awards">
+    <header class="sec-head"><p class="sec-range mono" data-range="awards"></p><h2 data-i18n="sec_awards"></h2></header>
+    <div class="sec-body" id="awardsBody"></div>
+  </section>
+
+  <section class="sec" id="education">
+    <header class="sec-head"><p class="sec-range mono" data-range="education"></p><h2 data-i18n="sec_education"></h2></header>
+    <div class="sec-body" id="educationBody"></div>
+  </section>
+
+  <section class="sec" id="skills">
+    <header class="sec-head"><p class="sec-range mono" data-range="skills"></p><h2 data-i18n="sec_skills"></h2></header>
+    <div class="sec-body" id="skillsBody"></div>
+  </section>
+</main>
+
+<footer class="foot" id="contact">
+  <div class="foot-inner">
+    <p class="label" data-i18n="contact"></p>
+    <div id="footMail"></div>
+    <div class="foot-links" id="footLinks"></div>
+    <div class="foot-base">
+      <span id="footName"></span>
+      <div class="controls">
+        <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><i></i><button type="button" data-lang="ko">KO</button></div>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle dark / light mode">
+          <svg class="i-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </div>
+      <span class="foot-note" data-i18n="foot_note"></span>
+    </div>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" class="lb-close" aria-label="Close">×</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+</div>
+
+<div class="load-error" id="loadError" hidden></div>
+
+<script src="assets/js-yaml.min.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/fold.js"></script>
+<script src="assets/main.js"></script>
+</body>
+</html>

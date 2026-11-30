@@ -1,0 +1,101 @@
+# 수상·장학·선발. category: fellowship | scholarship | award | selection
+# date는 받은 시점(YYYY-MM). 일정 기간 받는 장학·펠로우십은 end에 종료 시점을 적습니다.
+# end: present 라고 적으면 "현재"까지 이어지는 것으로 표시됩니다. 한 번 받은 상은 end를 비워둡니다.
+# 사진 추가: images 아래에 src(이미지 경로)와 caption(설명)을 적으면 됩니다.
+# 세부 항목: points 아래에 text(영어)와 text_ko(한국어)를 적으면 설명 밑에 목록으로 나옵니다.
+# 문서 추가: documents 아래에 file(파일 경로)과 label(버튼 이름)을 적으면 항목에 문서 열기 버튼이 생깁니다.
+# 로고·대표 사진: logo에 이미지 경로를 적으면 날짜 아래에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
+items:
+  - title: DGIST Presidential Fellowship (DPF)
+    title_ko: ""
+    short: DPF
+    short_ko: DPF
+    issuer: DGIST
+    issuer_ko: ""
+    date: 2026-06
+    end: present
+    category: fellowship
+    description: A fellowship granted to a highly select group of 1–3 students per year for exceptional academic and research potential. Valued at about USD 32,000 (KRW 44.4M), it includes an academic grant, a fully funded overseas research internship, and a monthly living stipend.
+    description_ko: 학업 역량과 연구 잠재력이 뛰어난 학생을 매년 1~3명 선발하는 펠로우십입니다. 학업 장려금, 해외 연구 인턴십 전액 지원, 월 생활비를 포함해 총 약 4,440만 원(약 32,000달러) 규모입니다.
+    images: []
+  - title: 2026 Platon Academy (PAN+), Humanities Wisdom Scholarship
+    title_ko: 2026 플라톤 아카데미 인문 지혜 장학생 (PAN+)
+    short: Platon Academy
+    short_ko: 플라톤 아카데미
+    issuer: Jigwan Foundation (SK Group)
+    issuer_ko: 재단법인 지관 (SK그룹)
+    date: 2026-03
+    category: scholarship
+    description: Selected for a fully funded interdisciplinary fellowship featuring seminars led by distinguished history and philosophy faculty, extensive literature studies, and guided mindfulness retreats. The program includes a two-week intensive lecture and hands-on project at the Stanford Next Asia Policy Lab (SNAPL).
+    description_ko: 역사·철학 분야 교수진의 세미나, 문헌 강독, 명상 수련으로 구성된 전액 지원 인문 융합 프로그램에 선발되었습니다. 스탠퍼드대학교 Next Asia Policy Lab(SNAPL)에서 진행되는 2주 집중 강의와 프로젝트 과정이 포함됩니다.
+    points:
+      - text: "Inquiry: during the program's stay in the U.S. in July 2026, studied with a team of three what shapes Korean undergraduates' intention to take part in overseas experiences. Built on Bourdieu's cultural capital and Appadurai's 'capacity to aspire', combining in-depth interviews with fellows and a survey of 101 students."
+        text_ko: "탐구: 2026년 7월 미국 연수 기간에 3인 팀으로, 한국 대학생의 해외 경험 참여 의향을 좌우하는 요인을 연구. 부르디외의 문화자본과 아파두라이의 '열망할 수 있는 역량' 개념을 바탕으로 장학생 심층 인터뷰와 대학생 101명 설문을 결합"
+      - text: "Finding 1: the strongest predictor of intention was not subjective class identification, as hypothesized, but how important students considered overseas experience for their own careers."
+        text_ko: "결과 1: 참여 의향을 가장 강하게 설명한 것은 예상했던 주관적 계층 인식이 아니라, 해외 경험이 자신의 진로에 얼마나 중요한지에 대한 인식"
+      - text: "Finding 2: 62.8% of respondents had been interested in an overseas program yet had not applied, most often because they assumed they would not be selected. Most of them had little overseas experience in childhood, suggesting that inequality begins with self-exclusion before applying."
+        text_ko: "결과 2: 응답자의 62.8%는 관심이 있었는데도 지원하지 않은 경험이 있었고, 가장 큰 이유는 '어차피 선발되기 어려울 것'이라는 체념. 이들 대부분은 유년기 해외 경험이 적어, 불평등이 지원 이전의 자기 배제에서 시작될 수 있음을 시사"
+    images: []
+  - title: Unhae Scholarship for Academic Excellence
+    title_ko: 운해장학재단 장학생
+    short: Unhae Scholarship
+    short_ko: 운해장학금
+    issuer: Unhae Scholarship Foundation
+    issuer_ko: 운해장학재단
+    date: 2026-02
+    end: 2026-12
+    category: scholarship
+    description: Merit-based STEM scholarship awarded for academic excellence.
+    description_ko: 학업 성취가 우수한 이공계 학생에게 수여하는 장학금입니다.
+    images: []
+  - title: Selected Member, 21C Dasan Junior Polar Expedition
+    title_ko: 21C 다산주니어 북극연구체험단 선발
+    short: Dasan Junior
+    short_ko: 다산주니어 북극탐사
+    issuer: Korea Polar Research Institute (KOPRI)
+    issuer_ko: 극지연구소(KOPRI)
+    date: 2024-07
+    category: selection
+    description: Selected as a student representative for the "21C Dasan Junior" Arctic expedition program hosted by KOPRI. Passed a highly competitive nationwide selection based on scientific essays and interviews, and was awarded full funding. Visited the Dasan Scientific Station in Ny-Ålesund, Svalbard, to conduct field observations and explore polar ecosystems and the impacts of climate change.
+    description_ko: 극지연구소가 주관하는 '21C 다산주니어' 북극 탐사 프로그램에 학생 대표로 선발되었습니다. 과학 에세이와 면접으로 진행된 전국 단위 선발을 거쳐 탐사 비용 전액을 지원받았습니다. 스발바르 제도 뉘올레순의 다산과학기지에서 현장 관찰을 수행하며 극지 생태계와 기후변화의 영향을 탐구했습니다.
+    images:
+      - src: ""
+        caption: "\"Shh!\" Radio Silence campaign in action"
+        caption_ko: "\"쉿!\" 전파 정숙(Radio Silence) 캠페인"
+      - src: ""
+        caption: With the team and some very special husky friends
+        caption_ko: 팀원들, 허스키들과 함께
+      - src: ""
+        caption: "Media coverage: 21C Dasan Junior"
+        caption_ko: "언론 보도: 21C 다산주니어"
+  - title: Excellence Award, National Creative Research & Education (R&E) Program for Science-Gifted Students
+    title_ko: 2023 과학영재 창의연구(R&E) 연구과제 발표대회 생물 분야 우수상
+    short: KOFAC R&E
+    short_ko: 과학영재 R&E
+    issuer: Korea Foundation for the Advancement of Science and Creativity (KOFAC)
+    issuer_ko: 한국과학창의재단(KOFAC)
+    date: 2023-12
+    category: award
+    description: "Awarded by the President of KOFAC at the annual national symposium for select science-gifted students. Project: clinical applications of salivary protein immunoassay using high-resolution mass spectrometry."
+    description_ko: 과학영재를 대상으로 매년 열리는 전국 단위 발표회에서 한국과학창의재단 이사장상을 받았습니다. 연구 주제는 '고분해능 질량분석을 이용한 타액 단백질 면역분석의 임상 적용'입니다.
+    images:
+      - src: ""
+        caption: Award certificate
+        caption_ko: 상장
+      - src: ""
+        caption: "Behind the poster: saliva biomarker project"
+        caption_ko: 포스터 발표 현장
+  - title: Excellence Award, The National Science Exhibition (Minister of Science and ICT Award)
+    title_ko: 제69회 전국과학전람회 생물 분야 우수상 (과학기술정보통신부장관상)
+    short: Science Exhibition
+    short_ko: 전국과학전람회
+    issuer: Ministry of Science and ICT (MSIT)
+    issuer_ko: 과학기술정보통신부
+    date: 2023-11
+    category: award
+    description: "Awarded the Excellence Award at the National Science Exhibition, one of the most prestigious science competitions in South Korea. Project: an eco-friendly harmful algal bloom (HAB) mitigation strategy using tannins and cultivation techniques for Microcystis aeruginosa."
+    description_ko: 국내 최고 권위의 과학 경진대회로 꼽히는 전국과학전람회에서 우수상을 받았습니다. 연구 주제는 '탄닌과 배양 기법을 이용한 Microcystis aeruginosa 유해 녹조의 친환경 저감 전략'입니다.
+    images:
+      - src: ""
+        caption: Award certificate
+        caption_ko: 상장

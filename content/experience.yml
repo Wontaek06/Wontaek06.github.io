@@ -1,0 +1,48 @@
+# 연구 경력. 날짜는 YYYY-MM 형식. end를 비워두면 "현재"로 표시됩니다.
+# 순서는 상관없습니다. 사이트가 날짜순으로 자동 정렬합니다.
+# 문서 추가: documents 아래에 file(파일 경로)과 label(버튼 이름)을 적으면 항목에 문서 열기 버튼이 생깁니다.
+# 로고·대표 사진: logo에 이미지 경로를 적으면 날짜 아래에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
+items:
+  - title: Undergraduate Student Researcher
+    title_ko: 학부연구생
+    short: Biophysics Lab
+    short_ko: 생물물리 연구실
+    org: DGIST
+    lab: Single-molecule Biophysics and Advanced Bioimaging Laboratory
+    lab_ko: ""
+    pi: Prof. Jong-Chan Lee
+    pi_ko: 이종찬 교수
+    start: 2026-08
+    end: ""
+    location: Daegu, Korea
+    location_ko: 대구
+    summary: Investigating how intrinsically disordered regions (IDRs) contribute to liquid–liquid phase separation (LLPS) in Arabidopsis thaliana.
+    summary_ko: 애기장대(Arabidopsis thaliana)에서 내재적 비정형 영역(IDR)이 액체-액체 상분리(LLPS)에 기여하는 방식을 연구하고 있습니다.
+    points: []
+    images: []
+  - title: Undergraduate Research Assistant (Intern)
+    title_ko: 학부생 연구 인턴
+    short: Animal Ecology Lab
+    short_ko: 동물생태 연구실
+    org: DGIST
+    lab: Lab of Integrative Animal Ecology
+    lab_ko: ""
+    pi: Prof. Sang-im Lee
+    pi_ko: 이상임 교수
+    start: 2025-12
+    end: 2026-02
+    location: Daegu, Korea
+    location_ko: 대구
+    summary: Investigated the behavioral ecology and biomechanics of urban wildlife, focusing on the interactions between rooks (Corvus frugilegus) and utility poles.
+    summary_ko: 떼까마귀(Corvus frugilegus)와 전신주의 상호작용을 중심으로 도시 야생동물의 행동생태와 생체역학을 연구했습니다.
+    points:
+      - text: "Behavioral analysis: constructed detailed ethograms to systematically categorize and quantify the behavioral patterns of rooks in urban environments."
+        text_ko: "행동 분석: 에소그램(행동 목록)을 작성해 도심 떼까마귀의 행동 유형을 체계적으로 분류하고 정량화"
+      - text: "Biomechanical analysis: measured the stiffness and structural mechanics of avian wings to understand flight adaptation and physical interaction with artificial infrastructure."
+        text_ko: "생체역학 분석: 조류 날개의 강성과 구조적 특성을 측정해 비행 적응과 인공 구조물과의 물리적 상호작용을 분석"
+      - text: "Field monitoring: documented human–wildlife conflicts through field observations and audio-visual recordings to assess avian adaptation to utility poles."
+        text_ko: "현장 모니터링: 현장 관찰과 영상·음성 자료로 인간-야생동물 갈등 사례를 기록하고, 조류가 전신주 환경에 적응하는 양상을 평가"
+    images:
+      - src: ""
+        caption: Field monitoring of rooks on utility poles
+        caption_ko: 전신주에 앉은 떼까마귀 현장 모니터링

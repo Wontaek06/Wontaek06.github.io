@@ -1,0 +1,52 @@
+# 학력. 날짜는 YYYY-MM 또는 YYYY. 재학 중이면 end를 비워두세요.
+# hide_from_timeline: true 를 적으면 타임라인 그림에서는 빠집니다 (다른 파일의 항목도 동일).
+# 문서 추가: documents 아래에 file(파일 경로)과 label(버튼 이름)을 적으면 항목에 문서 열기 버튼이 생깁니다.
+# 로고·대표 사진: logo에 이미지 경로를 적으면 날짜 아래에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
+items:
+  - school: DGIST (Daegu Gyeongbuk Institute of Science and Technology)
+    school_ko: DGIST (대구경북과학기술원)
+    short: DGIST
+    short_ko: DGIST
+    degree: B.S. in Life Science, Brain Science Track
+    degree_ko: 생명과학 학사과정 · 뇌과학 트랙
+    start: 2025-02
+    end: ""
+    details: []
+  - school: University of California, Berkeley
+    school_ko: UC 버클리
+    short: UC Berkeley
+    short_ko: UC 버클리
+    degree: Summer Session, Freshman Global Leadership Program (FGLP)
+    degree_ko: 여름 학기(Summer Session) · Freshman Global Leadership Program(FGLP)
+    start: 2025-07
+    end: 2025-08
+    details:
+      - text: Selected for a fully funded merit scholarship from DGIST (USD 9K) and served as a Group Leader.
+        text_ko: DGIST 전액 지원 장학생(약 9,000달러 상당)으로 선발되어 그룹 리더로 활동
+      - text: "NEU 63, Introduction to Functional Neuroanatomy (3.0 units): the correlation between brain structures and cognitive and behavioral functions."
+        text_ko: "NEU 63 기능신경해부학 입문(3학점): 뇌 구조와 인지·행동 기능의 연관성 학습"
+      - text: "INTEGBI 11, California Natural History (3.0 units): ecological diversity and environmental systems through lectures and field studies."
+        text_ko: "INTEGBI 11 캘리포니아 자연사(3학점): 강의와 현장 학습을 통해 생태 다양성과 환경 시스템 학습"
+  - school: Daejeon Dongsin Science High School
+    school_ko: 대전동신과학고등학교
+    short: Dongsin Science HS
+    short_ko: 대전동신과학고
+    degree: "Clubs: CELL, ChemA"
+    degree_ko: "동아리: CELL, ChemA"
+    start: 2022-03
+    end: 2025-02
+    details: []
+  - school: Queensland Academy for Creative Industries (QACI), Australia
+    school_ko: 호주 Queensland Academy for Creative Industries (QACI)
+    short: QACI
+    short_ko: QACI
+    degree: International Academic Exchange Program
+    degree_ko: 국제 학술 교류 프로그램
+    start: "2023"
+    end: "2023"
+    hide_from_timeline: true
+    details:
+      - text: Participated as a representative of the school's outstanding research team, engaging in academic discussions and collaboration with peers and faculty at QACI.
+        text_ko: 교내 우수 연구팀 대표로 참가해 QACI 학생·교수진과 학술 토론 및 협업 진행
+      - text: Conducted and presented a research project on optimal glucose concentrations in peritoneal dialysis fluid.
+        text_ko: 복막투석액의 최적 포도당 농도에 관한 연구를 수행하고 발표

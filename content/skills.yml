@@ -1,0 +1,30 @@
+# 보유 기술, 연구 방법, 언어, 자격·단체
+# items_ko를 적으면 한국어 화면에서는 그 목록이 대신 표시됩니다 (비우면 items 그대로).
+skills:
+  - group: Programming and analysis
+    group_ko: 프로그래밍 · 데이터 분석
+    items: [C++, MATLAB, Python, R]
+  - group: Research methods
+    group_ko: 실험 · 연구 방법
+    items: [Orbitrap mass spectrometry, Proteomic profiling, Ethogram-based behavioral analysis, Biomechanical measurement, Field sampling and monitoring, Cyanobacteria cultivation]
+    items_ko: [Orbitrap 질량분석, 단백체 프로파일링, 에소그램 기반 행동 분석, 생체역학 측정, 현장 채집 · 모니터링, 남세균 배양]
+languages:
+  - name: English
+    name_ko: 영어
+    level: Advanced
+    level_ko: 상급
+  - name: Spanish
+    name_ko: 스페인어
+    level: Elementary · Duolingo score 47 (Nov 2026)
+    level_ko: 초급 · Duolingo 47점 (2026년 11월)
+credentials:
+  - title: Young Engineers Honor Society Member
+    title_ko: 차세대 공학 리더 (Young Engineers Honor Society)
+    issuer: National Academy of Engineering of Korea (NAEK)
+    issuer_ko: 한국공학한림원
+    date: 2026-09
+  - title: Data Analysis Professional Training Course (Python & R)
+    title_ko: 데이터 분석 전문 교육 과정 (Python · R)
+    issuer: National Institute for Data and Statistics Personnel Development
+    issuer_ko: 국가데이터인재개발원
+    date: 2026-02
