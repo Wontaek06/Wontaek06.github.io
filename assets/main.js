@@ -479,12 +479,6 @@
         canvas: $('fold'), hero: $('hero'), tip: $('tip'),
         parts: list(seq).map(function (p) { return { residues: p.residues, label: function () { return tx(p, 'label'); } }; }),
         getLang: function () { return lang; },
-        // What the figure must keep clear of, measured rather than assumed: the floating bar above it, and the strip
-        // of labels and controls at the foot of the first screen.
-        clear: function () {
-          var bar = $('bar'), foot = document.querySelector('.hero-foot'), box = foot.offsetParent || $('hero');
-          return { top: bar.offsetTop + bar.offsetHeight + 4, bottom: box.clientHeight - foot.offsetTop + 8 };
-        },
         onProgress: function (e) {
           $('stageBar').style.width = (e * 100) + '%';
           $('stageA').classList.toggle('on', e < 0.5);
