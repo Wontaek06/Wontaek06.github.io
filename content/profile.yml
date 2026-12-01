@@ -4,30 +4,76 @@
 name: Wontaek Oh
 name_ko: 오원택
 
-# 인트로에서 접히는 "아미노산 서열". 구간마다 residues(글자)와 서열 아래에 붙는 주석(label)을 적습니다.
-# residues에는 아미노산 한 글자 코드만 쓸 수 있습니다 (B, J, X, Z 제외). label을 비우면 주석 없이 연결부로 표시됩니다.
+# 인트로에서 접히는 "아미노산 서열". 구간마다 residues(글자)와 그 구간에 붙는 주석(label)을 적습니다.
+# residues에는 아미노산 한 글자 코드만 쓸 수 있습니다 (B, J, X, Z 제외). label이 있는 구간은 단어, label을 비운 구간은 단어 사이를 잇는 링커(작은 구슬)가 됩니다.
 sequence:
   - residues: WONTAEKOH
     label: Name
     label_ko: 이름
-  - residues: GSG
+  - residues: GGGGS
     label: ""
     label_ko: ""
   - residues: CHAPERONE
     label: Research interest
     label_ko: 연구 관심사
-  - residues: GSG
+  - residues: GGGGS
+    label: ""
+    label_ko: ""
+  - residues: NEURODEGENERATION
+    label: Research interest
+    label_ko: 연구 관심사
+  - residues: GGGGS
     label: ""
     label_ko: ""
   - residues: LIFESCIENCE
     label: Major
     label_ko: 전공
-  - residues: GSG
+  - residues: GGGGS
     label: ""
     label_ko: ""
   - residues: DGIST
     label: Affiliation
     label_ko: 소속
+
+# 접힌 모습에 쓸 구조 파일(PDB 또는 mmCIF). 위 서열과 같은 서열의 구조일 때만 쓰이고, 비우거나 서열이 다르면 도식(단어 하나가 헬릭스 하나)으로 그립니다.
+# 구조를 만들 때 O를 K(라이신), U를 C(시스테인)로 바꿔 넣은 파일도 같은 서열로 봅니다.
+structure: files/structure.pdb
+
+# 접힌 구조 옆에 붙는 짧은 말(structure_note)과, 그 옆의 (i)를 누르면 나오는 설명(structure_about, structure_details).
+# 구조 파일이 실제로 쓰일 때만 보입니다. 구조 파일을 바꾸면 이 설명도 그 파일에 맞게 고쳐 주세요. 비우면 나오지 않습니다.
+structure_note: MD simulation
+structure_note_ko: MD 시뮬레이션
+structure_about: |
+  This is neither a schematic nor a predicted structure. The sequence on screen was simulated directly with all-atom molecular dynamics (MD), starting from a fully extended chain.
+  It is one conformation reached by a short simulation, not a validated fold.
+structure_about_ko: |
+  도식도 예측 구조도 아닙니다. 화면에 보이는 서열을 완전히 펼친 사슬에서 출발해, 전원자 분자동역학(MD)으로 직접 시뮬레이션한 구조입니다.
+  짧은 시뮬레이션 한 번으로 얻은 구조 하나일 뿐, 검증된 접힘 구조는 아닙니다.
+structure_details:
+  - label: Engine
+    label_ko: 프로그램
+    value: OpenMM 8.6
+    value_ko: ""
+  - label: Force field
+    label_ko: 역장
+    value: Amber ff99SB-ILDN
+    value_ko: ""
+  - label: Solvent
+    label_ko: 용매
+    value: GBSA-OBC implicit solvent
+    value_ko: GBSA-OBC 암시적 용매
+  - label: Temperature
+    label_ko: 온도
+    value: Cooled from 420 K to about 300 K (Langevin thermostat)
+    value_ko: 420 K에서 약 300 K까지 냉각 (Langevin 온도조절기)
+  - label: Length
+    label_ko: 시간
+    value: 4 ns, then energy minimisation
+    value_ko: 4 ns, 이후 에너지 최소화
+  - label: Substitutions
+    label_ko: 치환
+    value: O (pyrrolysine) as lysine and U (selenocysteine) as cysteine, the closest standard residues, because the force field has no parameters for them
+    value_ko: 역장에 매개변수가 없는 O(피롤라이신)와 U(셀레노시스테인)는 가장 가까운 표준 잔기인 라이신과 시스테인으로 각각 대체
 
 headline: B.S. student in Life Science at DGIST, interested in chaperone proteins and therapeutic approaches for neurodegenerative diseases.
 headline_ko: 샤페론 단백질과 신경퇴행성 질환 치료에 관심을 둔 DGIST 생명과학 학부생입니다.
@@ -35,7 +81,7 @@ affiliation: Life Science, DGIST
 affiliation_ko: DGIST 생명과학 전공
 location: Daegu, Republic of Korea
 location_ko: 대한민국 대구
-photo: ""
+photo: images/photos/profile.jpg
 # true로 바꾸면 사진이 아직 없는 자리에 "사진 추가 예정" 상자가 보입니다.
 show_placeholders: false
 
@@ -44,7 +90,7 @@ about: |
   I am interested in chaperone proteins and in therapeutic approaches for neurodegenerative diseases. As an undergraduate researcher, I currently study how intrinsically disordered regions (IDRs) contribute to liquid–liquid phase separation (LLPS), and I am building my skills in bioinformatics alongside.
 about_ko: |
   DGIST에서 생명과학을 전공하며 뇌과학 트랙을 이수하고 있습니다. DGIST Presidential Fellowship(DPF) 장학생입니다.
-  샤페론 단백질과 신경퇴행성 질환의 치료 전략에 관심이 있습니다. 현재는 학부연구생으로 단백질의 내재적 비정형 영역(IDR)이 액체-액체 상분리(LLPS)에 기여하는 방식을 연구하고 있으며, 생명정보학 역량도 함께 쌓고 있습니다.
+  샤페론 단백질과 신경퇴행성 질환 치료에 관심이 있습니다. 지금은 학부연구생으로 단백질의 내재적 비정형 영역(IDR)이 액체-액체 상분리(LLPS)에 어떻게 기여하는지 연구하고 있고, 생명정보학도 함께 공부하고 있습니다.
 
 interests:
   - label: Protein engineering

@@ -1,0 +1,81 @@
+REMARK   1 Structure shown on the first screen of the site. Not an experimental structure and not a prediction.
+REMARK   1 All-atom molecular dynamics of the 71-residue sequence, started from a fully extended chain.
+REMARK   1 OpenMM 8.6, Amber ff99SB-ILDN, GBSA-OBC implicit solvent (amber99_obc), 2 nm cut-off, bonds to hydrogen constrained, hydrogen mass 4 amu, 4 fs steps.
+REMARK   1 Langevin thermostat cooled from 420 K to about 300 K over 4 ns: T = 300 + 120 exp(-t/3 ns) to 0.4 ns, then exp(-t/1 ns).
+REMARK   1 The last frame (4.0 ns) was energy-minimised. One conformation reached by a short run, not a validated fold.
+REMARK   1 O (pyrrolysine) was simulated as lysine and U (selenocysteine) as cysteine: the force field has no parameters for them.
+REMARK   1 Only C-alpha atoms are kept here. HELIX records are the alpha-helices DSSP finds in the all-atom structure.
+HELIX    1  H1 GLU A   58  GLY A   63  1                                   6
+ATOM      1  CA  TRP A   1     -11.343  10.941  -6.871  1.00  0.00           C
+ATOM      2  CA  LYS A   2      -9.385  13.128  -4.325  1.00  0.00           C
+ATOM      3  CA  ASN A   3      -5.844  14.343  -5.256  1.00  0.00           C
+ATOM      4  CA  THR A   4      -4.261  11.159  -3.647  1.00  0.00           C
+ATOM      5  CA  ALA A   5      -4.606   9.209  -6.946  1.00  0.00           C
+ATOM      6  CA  GLU A   6      -2.616  11.998  -8.771  1.00  0.00           C
+ATOM      7  CA  LYS A   7       0.500  11.363  -6.522  1.00  0.00           C
+ATOM      8  CA  LYS A   8       0.193   7.839  -4.950  1.00  0.00           C
+ATOM      9  CA  HIS A   9       0.011   4.611  -7.025  1.00  0.00           C
+ATOM     10  CA  GLY A  10      -3.636   3.897  -8.099  1.00  0.00           C
+ATOM     11  CA  GLY A  11      -4.254   0.913  -5.761  1.00  0.00           C
+ATOM     12  CA  GLY A  12      -1.496   1.378  -3.090  1.00  0.00           C
+ATOM     13  CA  GLY A  13      -4.090   1.608  -0.243  1.00  0.00           C
+ATOM     14  CA  SER A  14      -7.660   2.622   0.739  1.00  0.00           C
+ATOM     15  CA  CYS A  15      -7.149   6.305  -0.376  1.00  0.00           C
+ATOM     16  CA  HIS A  16      -8.568   5.762  -3.915  1.00  0.00           C
+ATOM     17  CA  ALA A  17     -12.015   5.309  -5.605  1.00  0.00           C
+ATOM     18  CA  PRO A  18     -14.027   2.113  -4.611  1.00  0.00           C
+ATOM     19  CA  GLU A  19     -12.826   0.060  -7.680  1.00  0.00           C
+ATOM     20  CA  ARG A  20      -9.199   1.044  -6.706  1.00  0.00           C
+ATOM     21  CA  LYS A  21      -9.236   0.716  -2.834  1.00  0.00           C
+ATOM     22  CA  ASN A  22      -7.131  -2.154  -1.337  1.00  0.00           C
+ATOM     23  CA  GLU A  23      -7.655  -2.814   2.438  1.00  0.00           C
+ATOM     24  CA  GLY A  24      -4.195  -4.552   2.678  1.00  0.00           C
+ATOM     25  CA  GLY A  25      -2.303  -1.704   0.856  1.00  0.00           C
+ATOM     26  CA  GLY A  26       0.184   0.472   2.855  1.00  0.00           C
+ATOM     27  CA  GLY A  27      -0.324   3.770   0.881  1.00  0.00           C
+ATOM     28  CA  SER A  28      -3.152   4.858   3.302  1.00  0.00           C
+ATOM     29  CA  ASN A  29      -1.428   4.227   6.689  1.00  0.00           C
+ATOM     30  CA  GLU A  30      -1.972   7.993   7.432  1.00  0.00           C
+ATOM     31  CA  CYS A  31      -5.760   7.159   7.343  1.00  0.00           C
+ATOM     32  CA  ARG A  32      -5.635   3.679   9.088  1.00  0.00           C
+ATOM     33  CA  LYS A  33      -3.132   2.093  11.591  1.00  0.00           C
+ATOM     34  CA  ASP A  34      -4.110  -1.565  10.798  1.00  0.00           C
+ATOM     35  CA  GLU A  35      -1.143  -1.917   8.346  1.00  0.00           C
+ATOM     36  CA  GLY A  36       1.006  -0.684  11.316  1.00  0.00           C
+ATOM     37  CA  GLU A  37       0.549  -0.724  15.129  1.00  0.00           C
+ATOM     38  CA  ASN A  38      -3.206  -1.594  15.322  1.00  0.00           C
+ATOM     39  CA  GLU A  39      -3.420  -5.062  13.585  1.00  0.00           C
+ATOM     40  CA  ARG A  40      -0.867  -6.413  11.020  1.00  0.00           C
+ATOM     41  CA  ALA A  41       2.404  -4.363  11.196  1.00  0.00           C
+ATOM     42  CA  THR A  42       2.736  -5.281   7.417  1.00  0.00           C
+ATOM     43  CA  ILE A  43       4.631  -1.973   6.738  1.00  0.00           C
+ATOM     44  CA  LYS A  44       7.479  -3.235   9.085  1.00  0.00           C
+ATOM     45  CA  ASN A  45       7.052  -7.005   9.813  1.00  0.00           C
+ATOM     46  CA  GLY A  46       7.501  -9.893   7.281  1.00  0.00           C
+ATOM     47  CA  GLY A  47       9.843 -10.104   4.235  1.00  0.00           C
+ATOM     48  CA  GLY A  48       9.641 -11.331   0.590  1.00  0.00           C
+ATOM     49  CA  GLY A  49       5.911 -11.346  -0.398  1.00  0.00           C
+ATOM     50  CA  SER A  50       4.676 -10.007   3.039  1.00  0.00           C
+ATOM     51  CA  LEU A  51       6.592  -6.783   3.961  1.00  0.00           C
+ATOM     52  CA  ILE A  52       4.994  -3.810   2.121  1.00  0.00           C
+ATOM     53  CA  PHE A  53       8.269  -2.271   0.819  1.00  0.00           C
+ATOM     54  CA  GLU A  54      10.033  -1.434  -2.535  1.00  0.00           C
+ATOM     55  CA  SER A  55      12.389  -4.508  -2.596  1.00  0.00           C
+ATOM     56  CA  CYS A  56      10.010  -6.948  -0.773  1.00  0.00           C
+ATOM     57  CA  ILE A  57       7.004  -7.195  -3.224  1.00  0.00           C
+ATOM     58  CA  GLU A  58       7.443  -7.509  -7.051  1.00  0.00           C
+ATOM     59  CA  ASN A  59       4.561  -5.047  -7.778  1.00  0.00           C
+ATOM     60  CA  CYS A  60       6.344  -2.518  -5.439  1.00  0.00           C
+ATOM     61  CA  GLU A  61       9.701  -3.114  -7.242  1.00  0.00           C
+ATOM     62  CA  GLY A  62       8.087  -2.793 -10.742  1.00  0.00           C
+ATOM     63  CA  GLY A  63       5.992   0.187  -9.465  1.00  0.00           C
+ATOM     64  CA  GLY A  64       9.224   1.889  -8.178  1.00  0.00           C
+ATOM     65  CA  GLY A  65       7.656   2.472  -4.697  1.00  0.00           C
+ATOM     66  CA  SER A  66       6.183   0.760  -1.560  1.00  0.00           C
+ATOM     67  CA  ASP A  67       2.663   1.797  -2.790  1.00  0.00           C
+ATOM     68  CA  GLY A  68       3.096  -0.332  -6.005  1.00  0.00           C
+ATOM     69  CA  ILE A  69      -0.060  -2.521  -5.692  1.00  0.00           C
+ATOM     70  CA  SER A  70      -1.921  -2.493  -9.045  1.00  0.00           C
+ATOM     71  CA  THR A  71      -4.902  -4.696  -7.903  1.00  0.00           C
+TER
+END

@@ -1,5 +1,7 @@
 # 연구 경력. 날짜는 YYYY-MM 형식. end를 비워두면 "현재"로 표시됩니다.
 # 순서는 상관없습니다. 사이트가 날짜순으로 자동 정렬합니다.
+# 글 쓰는 양식 (모든 항목 공통): summary는 "~습니다"로 끝나는 짧은 문단, points는 한 일을 적는 짧은 목록입니다 (머리말 없이 한 일부터).
+# 사진 추가: images 아래에 src(이미지 경로), caption(사진 제목), note(사진 아래 한 줄 설명)를 적으면 됩니다.
 # 문서 추가: documents 아래에 file(파일 경로)과 label(버튼 이름)을 적으면 항목에 문서 열기 버튼이 생깁니다.
 # 로고·대표 사진: logo에 이미지 경로를 적으면 날짜 아래에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
 items:
@@ -14,10 +16,11 @@ items:
     pi_ko: 이종찬 교수
     start: 2026-08
     end: ""
+    logo: images/logos/dgist.png
     location: Daegu, Korea
     location_ko: 대구
     summary: Investigating how intrinsically disordered regions (IDRs) contribute to liquid–liquid phase separation (LLPS) in Arabidopsis thaliana.
-    summary_ko: 애기장대(Arabidopsis thaliana)에서 내재적 비정형 영역(IDR)이 액체-액체 상분리(LLPS)에 기여하는 방식을 연구하고 있습니다.
+    summary_ko: 애기장대(Arabidopsis thaliana)에서 내재적 비정형 영역(IDR)이 액체-액체 상분리(LLPS)에 어떻게 기여하는지 연구하고 있습니다.
     points: []
     images: []
   - title: Undergraduate Research Assistant (Intern)
@@ -31,18 +34,33 @@ items:
     pi_ko: 이상임 교수
     start: 2025-12
     end: 2026-02
+    logo: images/logos/dgist.png
     location: Daegu, Korea
     location_ko: 대구
     summary: Investigated the behavioral ecology and biomechanics of urban wildlife, focusing on the interactions between rooks (Corvus frugilegus) and utility poles.
-    summary_ko: 떼까마귀(Corvus frugilegus)와 전신주의 상호작용을 중심으로 도시 야생동물의 행동생태와 생체역학을 연구했습니다.
+    summary_ko: 떼까마귀(Corvus frugilegus)가 전신주와 어떻게 상호작용하는지를 중심으로, 도시 야생동물의 행동생태와 생체역학을 연구했습니다.
     points:
-      - text: "Behavioral analysis: constructed detailed ethograms to systematically categorize and quantify the behavioral patterns of rooks in urban environments."
-        text_ko: "행동 분석: 에소그램(행동 목록)을 작성해 도심 떼까마귀의 행동 유형을 체계적으로 분류하고 정량화"
-      - text: "Biomechanical analysis: measured the stiffness and structural mechanics of avian wings to understand flight adaptation and physical interaction with artificial infrastructure."
-        text_ko: "생체역학 분석: 조류 날개의 강성과 구조적 특성을 측정해 비행 적응과 인공 구조물과의 물리적 상호작용을 분석"
-      - text: "Field monitoring: documented human–wildlife conflicts through field observations and audio-visual recordings to assess avian adaptation to utility poles."
-        text_ko: "현장 모니터링: 현장 관찰과 영상·음성 자료로 인간-야생동물 갈등 사례를 기록하고, 조류가 전신주 환경에 적응하는 양상을 평가"
+      - text: "Constructed detailed ethograms to systematically categorize and quantify the behavioral patterns of rooks in urban environments."
+        text_ko: "에소그램(행동 목록)을 작성해 도심 떼까마귀의 행동 유형을 체계적으로 분류하고 정량화"
+      - text: "Measured the stiffness and structural mechanics of avian wings to understand flight adaptation and physical interaction with artificial infrastructure."
+        text_ko: "새 날개의 강성과 구조 특성을 측정해, 비행에 어떻게 적응했고 인공 구조물과 물리적으로 어떻게 상호작용하는지 분석"
+      - text: "Documented human–wildlife conflicts through field observations and audio-visual recordings to assess avian adaptation to utility poles."
+        text_ko: "현장 관찰과 영상·음성 자료로 사람과 야생동물의 갈등 사례를 기록하고, 새들이 전신주 환경에 어떻게 적응하는지 평가"
+      - text: "After the internship, kept collaborating with the lab through the university ecology club 'Jabda' (잡다, 'to catch'): assisted with Great Tit nest monitoring, handling nestlings to record mass and bone length and applying temporary markings for individual identification."
+        text_ko: "인턴이 끝난 뒤에도 교내 생태 동아리 '잡다'를 통해 연구실과 협업을 이어가며, 박새 둥지 모니터링에서 새끼 새의 질량과 뼈 길이를 측정하고 개체 식별용 임시 표식을 부착"
     images:
-      - src: ""
-        caption: Field monitoring of rooks on utility poles
-        caption_ko: 전신주에 앉은 떼까마귀 현장 모니터링
+      - src: images/photos/ecology-rooks.jpg
+        caption: "Fieldwork session"
+        caption_ko: "현장 조사"
+        note: "Systematic observation of how rooks interact with urban utility poles, recorded for ethograms."
+        note_ko: "떼까마귀와 도심 전신주의 상호작용을 체계적으로 관찰해 에소그램으로 기록했습니다."
+      - src: images/photos/ecology-feathers.jpg
+        caption: "Biomechanical analysis"
+        caption_ko: "생체역학 분석"
+        note: "Precision testing of rook wing stiffness and physical properties with a force measurement apparatus."
+        note_ko: "힘 측정 장치로 떼까마귀 날개의 강성과 물리적 특성을 정밀하게 측정했습니다."
+      - src: images/photos/ecology-nestlings.jpg
+        caption: "Post-internship nest monitoring"
+        caption_ko: "인턴 이후 둥지 모니터링"
+        note: "With the ecology club 'Jabda': handling Great Tit nestlings to record their mass and bone length."
+        note_ko: "생태 동아리 '잡다'에서 박새 새끼 새의 질량과 뼈 길이를 측정했습니다."

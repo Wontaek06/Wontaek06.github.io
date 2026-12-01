@@ -1,0 +1,18 @@
+# 논문과 학회 발표. 항목이 하나도 없으면 사이트에서 이 칸과 메뉴가 숨겨지고, 첫 항목을 적으면 자동으로 나타납니다.
+# kind: paper(논문) | poster(학회 포스터) | talk(구두 발표) | preprint(프리프린트)
+# authors: 저자를 논문에 실린 순서대로 적습니다. 본인 이름(profile.yml의 name, name_ko)은 자동으로 굵게 표시됩니다.
+# venue: 학술지 이름이나 학회 이름 (예: "Nature Communications" / "2027 한국분자세포생물학회 정기학술대회").
+# date: 출판·발표 시점 (YYYY-MM 또는 YYYY).
+# url: DOI나 논문 주소를 적으면 "원문 보기" 버튼이 생깁니다. 포스터 PDF 등은 documents에 올립니다.
+#
+# 예시 (앞의 #을 지우고 내용을 바꾸면 됩니다):
+#  - title: Title of the paper
+#    title_ko: ""
+#    authors: Wontaek Oh, Coauthor Name, Advisor Name
+#    venue: Journal or conference name
+#    venue_ko: ""
+#    date: 2027-05
+#    kind: paper
+#    url: https://doi.org/10.xxxx/xxxxx
+#    documents: []
+items: []

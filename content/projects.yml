@@ -1,5 +1,7 @@
 # 프로젝트와 활동. award에는 관련 수상명을 적으면 함께 표시됩니다. tags_ko는 한국어 화면용 태그입니다 (비우면 tags 그대로).
 # 날짜는 date(한 시점) 하나만 적거나, 기간이면 start와 end를 적습니다 (end: present = 진행 중).
+# 글 쓰는 양식 (모든 항목 공통): summary는 "~습니다"로 끝나는 짧은 문단, points는 한 일을 적는 짧은 목록입니다 (머리말 없이 한 일부터).
+# 사진 추가: images 아래에 src(이미지 경로), caption(사진 제목), note(사진 아래 한 줄 설명)를 적으면 됩니다.
 # 문서 추가: documents 아래에 file(파일 경로)과 label(버튼 이름)을 적으면 항목에 문서 열기 버튼이 생깁니다.
 # 링크 추가: links 아래에 label(버튼 이름)과 url(주소)을 적으면 항목에 그 페이지로 가는 버튼이 생깁니다.
 # 로고·대표 사진: logo에 이미지 경로를 적으면 날짜 아래에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
@@ -13,18 +15,17 @@ items:
     start: 2026-06
     end: 2026-12
     logo: images/logos/metabowlight.svg
-    logo_dark: images/logos/metabowlight-dark.svg
     award: ""
     award_ko: ""
     summary: A pre-startup team of three DGIST undergraduates, in which I proposed the original idea and served as CSO, leading the scientific design. We built software that recognizes a meal from one photo and simulates the metabolites gut microbes produce from it, such as short-chain fatty acids (SCFAs), to predict how the meal acts on the brain and body through the gut–brain axis. The project ran from June to December 2026, and the team plans to carry it on independently.
-    summary_ko: DGIST 학부생 세 명이 꾸린 예비창업팀에서 최초 아이디어를 제안하고, CSO로서 과학적 설계를 맡았습니다. 음식 사진 한 장으로 식단을 인식하고, 장내 미생물이 생성하는 단쇄지방산(SCFA) 등의 대사체를 시뮬레이션해 해당 식단이 장-뇌 축을 통해 뇌와 신체에 미치는 영향을 예측하는 소프트웨어를 개발했습니다. 2026년 6월부터 12월까지 진행했으며, 이후에는 팀 차원에서 자체적으로 이어 갈 계획입니다.
+    summary_ko: DGIST 학부생 세 명이 꾸린 예비창업팀으로, 제가 처음 아이디어를 냈고 CSO를 맡아 과학적 설계를 이끌었습니다. 음식 사진 한 장으로 식단을 인식한 뒤, 장내 미생물이 만들어 내는 단쇄지방산(SCFA) 같은 대사체를 시뮬레이션해 그 식단이 장-뇌 축을 거쳐 뇌와 몸에 어떤 영향을 주는지 예측하는 소프트웨어를 만들었습니다. 2026년 6월부터 12월까지 진행했고, 이후에는 팀이 자체적으로 이어 갈 계획입니다.
     points:
       - text: Designed the core logic of the system from biochemical mechanisms, and validated it against databases and recent literature.
-        text_ko: 생화학적 기전을 바탕으로 시스템의 핵심 논리 구조를 설계하고, 데이터베이스와 최신 문헌을 분석해 과학적 타당성을 검증
+        text_ko: 생화학적 기전을 바탕으로 시스템의 핵심 로직을 설계하고, 데이터베이스와 최신 문헌에 비추어 과학적 타당성을 검증
       - text: Extracted the metabolic rates and physiological variables that set the baseline of the predictive model, and evaluated algorithm performance.
         text_ko: 예측 모델의 기준값이 되는 대사 속도와 생리학적 변수를 도출하고 알고리즘 성능을 평가
       - text: Entered GRAVITY 2026, the startup league of Korea's four institutes of science and technology (undergraduate track), and secured KRW 8 million in investment from DGIST through the program.
-        text_ko: 4대 과학기술원 창업리그 GRAVITY 2026 (학부생 트랙)에 참가해 DGIST로부터 800만 원 투자 유치
+        text_ko: 4대 과학기술원 창업리그 GRAVITY 2026(학부생 트랙)에 참가해 DGIST에서 800만 원 투자 유치
     links:
       - label: Introduction page
         label_ko: 소개 페이지
@@ -34,49 +35,72 @@ items:
     images: []
   - title: Eco-friendly Mitigation of Harmful Algal Blooms
     title_ko: 유해 녹조의 친환경 저감 전략
+    short: Algal bloom
+    short_ko: 녹조 저감
     subtitle: Tannins and cultivation techniques for Microcystis aeruginosa
     subtitle_ko: 탄닌과 배양 기법을 이용한 Microcystis aeruginosa 제어
-    date: 2023-11
+    start: 2022-11
+    end: 2023-11
+    logo: images/logos/dshs.png
     award: Excellence Award, National Science Exhibition (Minister of Science and ICT Award)
     award_ko: 제69회 전국과학전람회 생물 분야 우수상 (과학기술정보통신부장관상)
     summary: Driven by an interest in environmental neurotoxins such as microcystins and their potential links to neurodegenerative diseases like Alzheimer's and Parkinson's, I developed a sustainable method to eliminate toxic cyanobacteria. The project connected environmental bio-engineering with my core interest in preventing neurodegeneration at its source.
-    summary_ko: 마이크로시스틴과 같은 환경 신경독소가 알츠하이머병, 파킨슨병 등 신경퇴행성 질환과 연관될 수 있다는 점에 주목해, 독성 남세균을 친환경적으로 제거하는 방법을 개발했습니다. 신경퇴행을 원인 단계에서 예방한다는 관심사를 환경 생명공학으로 풀어낸 연구입니다.
+    summary_ko: 마이크로시스틴 같은 환경 신경독소가 알츠하이머병, 파킨슨병 등 신경퇴행성 질환과 관련될 수 있다는 점에 주목해, 독성 남세균을 친환경적으로 없애는 방법을 개발했습니다. 신경퇴행을 원인 단계에서부터 막고 싶다는 제 관심을 환경 생명공학과 연결한 연구입니다.
     tags: [Cyanobacteria, Neurotoxins, Field sampling]
     tags_ko: [남세균, 신경독소, 현장 채집]
     images:
-      - src: ""
-        caption: "Field sampling: collecting harmful algal blooms"
-        caption_ko: 유해 녹조 시료 현장 채집
-      - src: ""
-        caption: Experimental methodology for harmful algal bloom mitigation
-        caption_ko: 녹조 저감 실험 방법
+      - src: images/photos/algae-field.jpg
+        caption: "Field sampling"
+        caption_ko: 녹조 현장 채수
+        note: "Samples taken directly at the affected site, to analyze real-world conditions."
+        note_ko: "실제 환경 조건을 분석하려고 녹조가 발생한 현장에서 직접 시료를 채취했습니다."
+      - src: images/photos/algae-lab.jpg
+        caption: Tannin treatment experiment
+        caption_ko: 탄닌 처리 실험
+        note: "Samples stirred at varying tannin concentrations, then vacuum-filtered and extracted to quantify chlorophyll loss."
+        note_ko: "탄닌 농도를 달리해 교반한 뒤, 감압 여과와 엽록소 추출로 엽록소 감소량을 정량했습니다."
   - title: Salivary Protein Immunoassay by High-resolution Mass Spectrometry
     title_ko: 고분해능 질량분석 기반 타액 단백질 면역분석
+    short: Saliva biomarkers
+    short_ko: 타액 바이오마커
     subtitle: Clinical applications of non-invasive salivary biomarkers
     subtitle_ko: 비침습적 타액 바이오마커의 임상 활용 가능성
-    date: 2023-12
+    start: 2023-03
+    end: 2023-12
+    logo: images/logos/dshs.png
     award: Excellence Award, National Creative R&E Program for Science-Gifted Students (KOFAC)
     award_ko: 2023 과학영재 창의연구(R&E) 연구과제 발표대회 생물 분야 우수상
     summary: Used Orbitrap mass spectrometry to analyze and quantify non-invasive biomarkers in saliva, demonstrating potential for clinical diagnostics, and compared individual salivary protein profiles across a cohort.
-    summary_ko: Orbitrap 질량분석기로 타액 내 바이오마커를 분석·정량해 비침습적 진단에 활용할 수 있는 가능성을 확인하고, 참여자별 타액 단백질 프로파일을 비교했습니다.
+    summary_ko: Orbitrap 질량분석기로 타액 속 바이오마커를 분석·정량해 비침습 진단에 활용될 가능성을 확인하고, 참여자별 타액 단백질 프로파일을 비교했습니다.
     tags: [Proteomics, Orbitrap MS, Biomarkers]
     tags_ko: [단백체학, Orbitrap 질량분석, 바이오마커]
     images:
-      - src: ""
+      - src: images/photos/saliva-figures.jpg
+        whole: true
         caption: Comparative proteomic analysis of saliva
         caption_ko: 타액 단백체 비교 분석
-      - src: ""
-        caption: "Behind the poster: saliva biomarker project"
-        caption_ko: 포스터 발표 현장
+        note: "Representative data from the cohort study: salivary protein profiles analyzed across genders, with their chromatograms."
+        note_ko: "코호트 연구의 대표 데이터입니다. 성별에 따른 타액 단백질 프로파일을 분석해 크로마토그램 등을 얻었습니다."
+      - src: images/photos/saliva-poster.jpg
+        caption: "Symposium poster"
+        caption_ko: "발표대회 포스터"
+        note: "The poster for this award-winning project."
+        note_ko: "우수상을 받은 이 연구의 발표 포스터입니다."
+      - src: images/photos/re-festival.jpg
+        caption: 2023 National Festival for the Gifted in Science
+        caption_ko: 2023 과학영재교육 페스티벌
+        note: "Hosted by the Ministry of Science and ICT and KOFAC; I presented this saliva research here."
+        note_ko: "과학기술정보통신부와 한국과학창의재단이 연 행사로, 이곳에서 타액 연구를 발표했습니다."
   - title: Optimal Glucose Concentration in Peritoneal Dialysis Fluid
     title_ko: 복막투석액의 최적 포도당 농도
     subtitle: Creatinine clearance efficiency across blood glucose states
     subtitle_ko: 혈당 상태에 따른 크레아티닌 청소율 비교
     date: "2023"
+    logo: images/logos/qaci.png
     award: ""
     award_ko: ""
     summary: Conducted and presented at Queensland Academy for Creative Industries (QACI). Analyzed the non-linear correlation between four dialysate concentrations and waste clearance rates across three blood glucose states, suggesting optimized guidelines for peritoneal dialysis patients.
-    summary_ko: 호주 QACI 국제 학술 교류 프로그램에서 수행하고 발표한 연구입니다. 세 가지 혈당 상태에서 네 가지 투석액 농도와 노폐물 청소율 사이의 비선형 관계를 분석하고, 복막투석 환자에게 적합한 농도 기준을 제안했습니다.
+    summary_ko: 호주 QACI 국제 학술 교류 프로그램에서 진행하고 발표한 연구입니다. 세 가지 혈당 상태에서 투석액 농도 네 가지와 노폐물 청소율이 보이는 비선형 관계를 분석하고, 복막투석 환자에게 알맞은 농도 기준을 제안했습니다.
     tags: [Physiology, Dialysis, Data analysis]
     tags_ko: [생리학, 투석, 데이터 분석]
     images: []

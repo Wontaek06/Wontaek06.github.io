@@ -1,9 +1,16 @@
 # 수상·장학·선발. category: fellowship | scholarship | award | selection
 # date는 받은 시점(YYYY-MM). 일정 기간 받는 장학·펠로우십은 end에 종료 시점을 적습니다.
 # end: present 라고 적으면 "현재"까지 이어지는 것으로 표시됩니다. 한 번 받은 상은 end를 비워둡니다.
-# 사진 추가: images 아래에 src(이미지 경로)와 caption(설명)을 적으면 됩니다.
+# 글 쓰는 양식 (모든 항목 공통): description은 "~습니다"로 끝나는 짧은 문단, points는 한 일을 적는 짧은 목록입니다.
+#   points에는 "맡은 일:" 같은 머리말을 붙이지 않고, 한 일부터 바로 적습니다. description에서 줄을 바꾸면 문단이 나뉩니다.
+# 상장: certificate에 상장(증서) 이미지 경로를 적으면 글 바로 옆에 작게 나오고, 누르면 크게 보입니다.
+#   사진(images)이 함께 있는 항목에서는 글 옆이 아니라 사진 줄의 마지막 칸에 들어갑니다.
+#   certificate_caption은 크게 볼 때 아래에 나오는 이름입니다 (비우면 "상장").
+# 사진 추가: images 아래에 src(이미지 경로), caption(사진 제목), note(사진 아래 한 줄 설명)를 적으면 됩니다. 상장은 여기 말고 certificate에 넣습니다.
 # 세부 항목: points 아래에 text(영어)와 text_ko(한국어)를 적으면 설명 밑에 목록으로 나옵니다.
 # 문서 추가: documents 아래에 file(파일 경로)과 label(버튼 이름)을 적으면 항목에 문서 열기 버튼이 생깁니다.
+# 연결된 프로젝트: 대회 수상처럼 어떤 프로젝트에서 나온 상이면 project에 그 프로젝트의 타임라인 이름(short_ko 또는 short)을 적습니다.
+#   그러면 타임라인에서 그 프로젝트 막대 위에 함께 표시됩니다. 비워두면 수상 · 장학 줄에 따로 표시됩니다.
 # 로고·대표 사진: logo에 이미지 경로를 적으면 날짜 아래에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
 items:
   - title: DGIST Presidential Fellowship (DPF)
@@ -14,9 +21,11 @@ items:
     issuer_ko: ""
     date: 2026-06
     end: present
+    logo: images/logos/dgist.png
     category: fellowship
     description: A fellowship granted to a highly select group of 1–3 students per year for exceptional academic and research potential. Valued at about USD 32,000 (KRW 44.4M), it includes an academic grant, a fully funded overseas research internship, and a monthly living stipend.
-    description_ko: 학업 역량과 연구 잠재력이 뛰어난 학생을 매년 1~3명 선발하는 펠로우십입니다. 학업 장려금, 해외 연구 인턴십 전액 지원, 월 생활비를 포함해 총 약 4,440만 원(약 32,000달러) 규모입니다.
+    description_ko: 학업 역량과 연구 잠재력이 뛰어난 학생을 해마다 1~3명만 선발하는 펠로우십입니다. 학업 장려금, 해외 연구 인턴십 전액 지원, 매달 생활비를 합친 지원 규모는 약 4,440만 원(약 32,000달러)입니다.
+    certificate: ""
     images: []
   - title: 2026 Platon Academy (PAN+), Humanities Wisdom Scholarship
     title_ko: 2026 플라톤 아카데미 인문 지혜 장학생 (PAN+)
@@ -25,17 +34,47 @@ items:
     issuer: Jigwan Foundation (SK Group)
     issuer_ko: 재단법인 지관 (SK그룹)
     date: 2026-03
+    end: 2026-10
+    logo: images/logos/jigwan.png
     category: scholarship
-    description: Selected for a fully funded interdisciplinary fellowship featuring seminars led by distinguished history and philosophy faculty, extensive literature studies, and guided mindfulness retreats. The program includes a two-week intensive lecture and hands-on project at the Stanford Next Asia Policy Lab (SNAPL).
-    description_ko: 역사·철학 분야 교수진의 세미나, 문헌 강독, 명상 수련으로 구성된 전액 지원 인문 융합 프로그램에 선발되었습니다. 스탠퍼드대학교 Next Asia Policy Lab(SNAPL)에서 진행되는 2주 집중 강의와 프로젝트 과정이 포함됩니다.
+    description: |
+      Selected for a fully funded, seven-month humanities scholarship program that began in March 2026. In Korea it brought seminars led by history and philosophy faculty, reading seminars, guided mindfulness retreats and field visits. In the summer, at the invitation of Prof. Gi-Wook Shin, I spent two weeks at Stanford's Asia-Pacific Research Center (APARC) for special lectures and team research. During the stay in the US we also visited the offices of Meta, Samsung Research America, SK hynix, Google and Apple, where we met engineers and talked with them over meals.
+      In the team research I led the quantitative analysis of our survey data, and we presented the results at the 13th 21st Century Human Values Forum in Andong. It taught me that reading what the numbers leave unexplained takes a humanities perspective.
+    description_ko: |
+      2026년 3월부터 7개월간 이어진 전액 지원 인문 장학 프로그램에 선발되었습니다. 국내에서는 역사·철학 교수진의 세미나와 문헌 강독, 명상 수련, 탐방에 참여했습니다. 여름에는 신기욱 교수의 초청으로 스탠퍼드대학교 아시아태평양연구소(APARC)에 2주간 머물며 특별 강연을 듣고 팀 연구를 진행했습니다. 미국에 머무는 동안 Meta, Samsung Research America, SK하이닉스, Google, Apple 사옥도 방문해, 현직 엔지니어들을 만나 식사를 함께하며 이야기를 나누었습니다.
+      팀 연구에서는 설문 데이터의 정량 분석을 주도했고, 그 결과를 안동에서 열린 제13회 21세기 인문가치포럼에서 발표했습니다. 숫자만으로는 설명되지 않는 부분을 읽어 내려면 인문학의 시선이 필요하다는 것을 배웠습니다.
     points:
-      - text: "Inquiry: during the program's stay in the U.S. in July 2026, studied with a team of three what shapes Korean undergraduates' intention to take part in overseas experiences. Built on Bourdieu's cultural capital and Appadurai's 'capacity to aspire', combining in-depth interviews with fellows and a survey of 101 students."
-        text_ko: "탐구: 2026년 7월 미국 연수 기간에 3인 팀으로, 한국 대학생의 해외 경험 참여 의향을 좌우하는 요인을 연구. 부르디외의 문화자본과 아파두라이의 '열망할 수 있는 역량' 개념을 바탕으로 장학생 심층 인터뷰와 대학생 101명 설문을 결합"
-      - text: "Finding 1: the strongest predictor of intention was not subjective class identification, as hypothesized, but how important students considered overseas experience for their own careers."
-        text_ko: "결과 1: 참여 의향을 가장 강하게 설명한 것은 예상했던 주관적 계층 인식이 아니라, 해외 경험이 자신의 진로에 얼마나 중요한지에 대한 인식"
-      - text: "Finding 2: 62.8% of respondents had been interested in an overseas program yet had not applied, most often because they assumed they would not be selected. Most of them had little overseas experience in childhood, suggesting that inequality begins with self-exclusion before applying."
-        text_ko: "결과 2: 응답자의 62.8%는 관심이 있었는데도 지원하지 않은 경험이 있었고, 가장 큰 이유는 '어차피 선발되기 어려울 것'이라는 체념. 이들 대부분은 유년기 해외 경험이 적어, 불평등이 지원 이전의 자기 배제에서 시작될 수 있음을 시사"
-    images: []
+      - text: "Studied what shapes Korean undergraduates' intention to take part in overseas programs, building on Bourdieu's habitus and Appadurai's 'capacity to aspire', with teammates majoring in political science, communication and management science."
+        text_ko: "부르디외의 아비투스와 아파두라이의 '열망할 수 있는 능력'을 바탕으로, 한국 대학생의 해외 프로그램 참여 의향이 무엇에 따라 달라지는지 정치외교·언론정보·경영과학 전공 팀원들과 함께 연구"
+      - text: "Ran in-depth interviews with fellows and a survey of 101 undergraduates, and refined the study with feedback from a researcher at the Stanford Next Asia Policy Lab (SNAPL)."
+        text_ko: "장학생 심층 인터뷰와 대학생 101명 설문을 진행하고, Stanford Next Asia Policy Lab(SNAPL) 연구자의 피드백을 받아 보완"
+      - text: "Wrote the analysis code myself in Colab: a heatmap of the Spearman correlations between the key variables, and hierarchical regression to test whether economic class explains anything beyond students' own perceptions."
+        text_ko: "Colab에서 분석 코드를 직접 짜 주요 변수 사이의 스피어만 상관관계를 히트맵으로 그리고, 학생 본인의 인식을 반영한 뒤에도 경제적 계층이 참여 의향을 설명하는지 위계적 회귀분석으로 검증"
+      - text: "Found that what separated students who intended to take part was not subjective economic class, as hypothesized, but their own perception of the opportunity and their year of study. 62.8% of respondents had been interested in an overseas program yet had not applied, less because of cost than because they assumed they would not be selected: a 'cognitive gap' in which students rule themselves out before applying."
+        text_ko: "참여 의향을 가른 것은 예상했던 주관적 경제 계층이 아니라, 기회를 스스로 어떻게 인식하는지와 학년임을 확인. 관심이 있었는데도 지원하지 않은 응답자가 62.8%였고, 그 이유는 비용보다 '어차피 선발되기 어려울 것'이라는 생각 쪽이 많아, 지원하기도 전에 스스로 물러서는 '인지적 간극'을 데이터로 확인"
+    certificate: ""
+    images:
+      - src: images/photos/pan-forum.jpg
+        caption: "Forum talk"
+        caption_ko: "인문가치포럼 발표"
+        note: "Student session, Andong, October 2026."
+        note_ko: "2026년 10월 안동, 학생 발표 세션."
+      - src: images/photos/pan-heatmap.jpg
+        whole: true
+        caption: "Correlation heatmap"
+        caption_ko: 스피어만 상관관계 히트맵
+        note: "Correlations between key survey variables, from analysis code I wrote."
+        note_ko: "직접 짠 분석 코드로 그린, 설문 주요 변수 사이의 상관관계."
+      - src: images/photos/pan-vanness.jpg
+        caption: "Van Ness station"
+        caption_ko: "Van Ness 역에서"
+        note: "With colleagues during the stay in the US."
+        note_ko: "미국에 머무는 동안 동료들과."
+      - src: images/photos/pan-andong.jpg
+        caption: "With colleagues"
+        caption_ko: "동료들과 함께"
+        note: "Sitting together on the grass during a break."
+        note_ko: "잔디밭에 둘러앉아 쉬는 시간."
   - title: Unhae Scholarship for Academic Excellence
     title_ko: 운해장학재단 장학생
     short: Unhae Scholarship
@@ -44,9 +83,11 @@ items:
     issuer_ko: 운해장학재단
     date: 2026-02
     end: 2026-12
+    logo: images/logos/unhae.png
     category: scholarship
     description: Merit-based STEM scholarship awarded for academic excellence.
     description_ko: 학업 성취가 우수한 이공계 학생에게 수여하는 장학금입니다.
+    certificate: ""
     images: []
   - title: Selected Member, 21C Dasan Junior Polar Expedition
     title_ko: 21C 다산주니어 북극연구체험단 선발
@@ -55,19 +96,30 @@ items:
     issuer: Korea Polar Research Institute (KOPRI)
     issuer_ko: 극지연구소(KOPRI)
     date: 2024-07
+    logo: images/logos/kopri.png
     category: selection
     description: Selected as a student representative for the "21C Dasan Junior" Arctic expedition program hosted by KOPRI. Passed a highly competitive nationwide selection based on scientific essays and interviews, and was awarded full funding. Visited the Dasan Scientific Station in Ny-Ålesund, Svalbard, to conduct field observations and explore polar ecosystems and the impacts of climate change.
-    description_ko: 극지연구소가 주관하는 '21C 다산주니어' 북극 탐사 프로그램에 학생 대표로 선발되었습니다. 과학 에세이와 면접으로 진행된 전국 단위 선발을 거쳐 탐사 비용 전액을 지원받았습니다. 스발바르 제도 뉘올레순의 다산과학기지에서 현장 관찰을 수행하며 극지 생태계와 기후변화의 영향을 탐구했습니다.
+    description_ko: 극지연구소가 주관하는 '21C 다산주니어' 북극 탐사 프로그램에 학생 대표로 선발되었습니다. 과학 에세이와 면접으로 치른 전국 선발을 거쳐 탐사 비용 전액을 지원받았습니다. 스발바르 제도 뉘올레순의 다산과학기지를 찾아 현장을 직접 관찰하며 극지 생태계와 기후변화의 영향을 살펴보았습니다.
+    certificate: images/photos/arctic-appointment.jpg
+    certificate_caption: Letter of appointment
+    certificate_caption_ko: 임명장
     images:
-      - src: ""
-        caption: "\"Shh!\" Radio Silence campaign in action"
-        caption_ko: "\"쉿!\" 전파 정숙(Radio Silence) 캠페인"
-      - src: ""
-        caption: With the team and some very special husky friends
+      - src: images/photos/arctic-radio-silence.jpg
+        caption: "\"Shh!\" Radio Silence"
+        caption_ko: "\"쉿!\" 전파 정숙 캠페인"
+        note: "Promoting radio silence to protect observations, then a briefing inside the telescope."
+        note_ko: "캠페인을 알린 뒤 전파망원경 시설에서 연구 동향을 들었습니다."
+      - src: images/photos/arctic-huskies.jpg
+        caption: With teammates and the huskies
         caption_ko: 팀원들, 허스키들과 함께
-      - src: ""
-        caption: "Media coverage: 21C Dasan Junior"
-        caption_ko: "언론 보도: 21C 다산주니어"
+        note: "The day after a boat trip collecting zooplankton, glacier ice and seabed cores, a local scientist introduced us to these dogs."
+        note_ko: "배를 타고 동물플랑크톤, 빙하, 해저 퇴적물 시료를 채집한 다음 날, 현지 과학자의 소개로 만났습니다."
+      - src: images/photos/arctic-kopri-news.jpg
+        whole: true
+        caption: "In KOPRI's Polar News"
+        caption_ko: "'극지소식'에 실린 방문기"
+        note: "Our first hike: crossing a land glacier to observe the terrain and survey the vegetation."
+        note_ko: "첫 산행에서 육상 빙하를 건너며 지형을 관찰하고 식생을 조사했습니다."
   - title: Excellence Award, National Creative Research & Education (R&E) Program for Science-Gifted Students
     title_ko: 2023 과학영재 창의연구(R&E) 연구과제 발표대회 생물 분야 우수상
     short: KOFAC R&E
@@ -75,16 +127,13 @@ items:
     issuer: Korea Foundation for the Advancement of Science and Creativity (KOFAC)
     issuer_ko: 한국과학창의재단(KOFAC)
     date: 2023-12
+    logo: images/logos/kofac.png
     category: award
+    project: 타액 바이오마커
     description: "Awarded by the President of KOFAC at the annual national symposium for select science-gifted students. Project: clinical applications of salivary protein immunoassay using high-resolution mass spectrometry."
-    description_ko: 과학영재를 대상으로 매년 열리는 전국 단위 발표회에서 한국과학창의재단 이사장상을 받았습니다. 연구 주제는 '고분해능 질량분석을 이용한 타액 단백질 면역분석의 임상 적용'입니다.
-    images:
-      - src: ""
-        caption: Award certificate
-        caption_ko: 상장
-      - src: ""
-        caption: "Behind the poster: saliva biomarker project"
-        caption_ko: 포스터 발표 현장
+    description_ko: 과학영재를 대상으로 해마다 열리는 전국 발표대회에서 한국과학창의재단 이사장상을 받았습니다. 연구 주제는 '타액 단백질 기반 면역측정을 통한 임상적 활용에 관한 연구'입니다.
+    certificate: images/photos/re-certificate.jpg
+    images: []
   - title: Excellence Award, The National Science Exhibition (Minister of Science and ICT Award)
     title_ko: 제69회 전국과학전람회 생물 분야 우수상 (과학기술정보통신부장관상)
     short: Science Exhibition
@@ -92,10 +141,10 @@ items:
     issuer: Ministry of Science and ICT (MSIT)
     issuer_ko: 과학기술정보통신부
     date: 2023-11
+    logo: images/logos/gov.png
     category: award
+    project: 녹조 저감
     description: "Awarded the Excellence Award at the National Science Exhibition, one of the most prestigious science competitions in South Korea. Project: an eco-friendly harmful algal bloom (HAB) mitigation strategy using tannins and cultivation techniques for Microcystis aeruginosa."
     description_ko: 국내 최고 권위의 과학 경진대회로 꼽히는 전국과학전람회에서 우수상을 받았습니다. 연구 주제는 '탄닌과 배양 기법을 이용한 Microcystis aeruginosa 유해 녹조의 친환경 저감 전략'입니다.
-    images:
-      - src: ""
-        caption: Award certificate
-        caption_ko: 상장
+    certificate: images/photos/exhibition-certificate.jpg
+    images: []
