@@ -19,6 +19,8 @@
   function ui(k) { return (window.I18N[lang] && window.I18N[lang][k]) || window.I18N.en[k] || k; }
   function list(v) { return Array.isArray(v) ? v : []; }
   function ym(s) {
+    // a full date written without quotes (2026-02-28) is read from the file as a date, not as text
+    if (Object.prototype.toString.call(s) === '[object Date]' && !isNaN(s)) return { y: s.getUTCFullYear(), m: s.getUTCMonth() + 1 };
     var m = /^(\d{4})(?:-(\d{1,2}))?/.exec(String(s == null ? '' : s).trim());
     return m ? { y: +m[1], m: m[2] ? +m[2] : null } : null;
   }
@@ -49,7 +51,8 @@
   // Logos differ in how heavy they look: a long wordmark is a thin line of ink across the tile, a round emblem fills it,
   // and a solid dark one weighs more than a pale one of the same size. Each logo is measured once it has loaded (how
   // much of the tile its ink covers, counting dark and strongly coloured ink for more) and the heavy ones are drawn
-  // smaller, so that all the tiles look alike in weight. `logo_scale` in the content file sets the size by hand.
+  // smaller, so that all the tiles look alike in weight. `logo_scale` in the content file sets the size by hand. The
+  // size is kept on the picture itself, since a tile may hold two (a light and a dark version) that weigh differently.
   function weighLogo(im) {
     var tile = im.closest('.logo'), N = 48, c, g, d, i, a, hi, lo, lum, ink = 0;
     if (!tile || tile.classList.contains('photo') || !im.naturalWidth || !im.naturalHeight) return;
@@ -65,7 +68,7 @@
       ink += a * Math.max(1 - lum, 0.75 * (hi - lo) / 255);
     }
     ink /= N * N;
-    tile.style.setProperty('--k', Math.max(0.58, Math.min(1, Math.sqrt(LOGO_INK / Math.max(ink, 0.001)))).toFixed(3));
+    im.style.setProperty('--k', Math.max(0.58, Math.min(1, Math.sqrt(LOGO_INK / Math.max(ink, 0.001)))).toFixed(3));
   }
   var LOGO_INK = 0.15;
   function dateCell(sp, extra, x) {
@@ -91,14 +94,19 @@
   function awardsOf(pi) { return list(DATA.awards.items).filter(function (a) { return linkedProject(a) === pi; }); }
   // Accept both "images/a.jpg" and "/images/a.jpg" so the site works under any address.
   function src(u) { u = String(u || ''); return /^(https?:|data:|mailto:)/.test(u) ? u : u.replace(/^\/+/, ''); }
-  function paras(s) { return String(s).trim().split(/\n+/).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join(''); }
+  // Korean: a particle is not left to start a line by itself after a closing bracket ("…(LLPS)" / "에 …")
+  function glue(s) { return String(s).replace(/([)\]」』”’])(?=[가-힣])/g, '$1\u2060'); }
+  function paras(s) { return String(s).trim().split(/\n+/).map(function (p) { return '<p>' + esc(glue(p)) + '</p>'; }).join(''); }
   // the paragraph of an entry: a line break in the text starts a new paragraph
-  function prose(s) { return String(s).trim().split(/\n+/).map(function (p) { return '<p class="prose">' + esc(p) + '</p>'; }).join(''); }
+  function prose(s) { return String(s).trim().split(/\n+/).map(function (p) { return '<p class="prose">' + esc(glue(p)) + '</p>'; }).join(''); }
   function points(arr) {
-    var out = list(arr).map(function (pt) { return '<li>' + esc(tx(pt, 'text')) + '</li>'; }).join('');
+    var out = list(arr).map(function (pt) { var t = tx(pt, 'text').trim(); return t ? '<li>' + esc(glue(t)) + '</li>' : ''; }).join('');
     return out ? '<ul class="pts">' + out + '</ul>' : '';
   }
 
+  function fileName(to) { var n = String(to).split(/[?#]/)[0].split('/').pop(); try { return decodeURIComponent(n); } catch (e) { return n; } }
+  // The word for a kind of entry ("Award", "Poster"); a kind the site has no word for is shown as it was written.
+  function kindWord(pre, v) { var k = pre + String(v).trim().toLowerCase(), w = ui(k); return w === k ? String(v) : w; }
   // Links to other pages and documents attached to an entry (a PDF, a poster, a certificate). Both open in a new tab.
   function docs(files, links) {
     var out = list(links).map(function (l) {
@@ -107,7 +115,7 @@
       return '<li><a class="doc" href="' + esc(l.url) + '" target="_blank" rel="noopener"><span>' + esc(name) + '</span>' + ARROW + '</a></li>';
     }).join('') + list(files).map(function (d) {
       var to = d && (d.file || d.url); if (!to) return '';
-      var name = tx(d, 'label') || decodeURIComponent(String(to).split(/[?#]/)[0].split('/').pop());
+      var name = tx(d, 'label') || fileName(to);
       return '<li><a class="doc" href="' + esc(src(to)) + '" target="_blank" rel="noopener">' + PAGE + '<span>' + esc(name) + '</span></a></li>';
     }).join('');
     return out ? '<ul class="docs">' + out + '</ul>' : '';
@@ -172,13 +180,20 @@
   // certificate that is wider than tall takes the wider sheet. When that changes the height of something above what
   // the reader is looking at, the page is moved by the same amount, so that nothing slides under their eyes (the
   // browser does this itself most of the time, but not while an entry is still easing into place).
-  var lastScroll = 0;
-  window.addEventListener('scroll', function () { lastScroll = Date.now(); }, { passive: true });
+  var lastScroll = 0, ownY = null;   // ownY: where the page's own last move left it, so that move is not taken for the reader's
+  window.addEventListener('scroll', function () {
+    if (ownY !== null && Math.abs(window.scrollY - ownY) < 1) { ownY = null; return; }
+    ownY = null; lastScroll = Date.now();
+  }, { passive: true });
+  function jump(y) {                 // move the page at once, without the eased scroll that links use
+    try { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, y); }
+    ownY = window.scrollY;
+  }
   function settle(el, change) {
     var row = el.closest('.row') || el, above = el.getBoundingClientRect().bottom < 0, h0 = row.offsetHeight, y0 = window.scrollY, d;
     change();
     d = row.offsetHeight - h0;
-    if (above && d && window.scrollY === y0 && Date.now() - lastScroll > 150) window.scrollBy({ top: d, left: 0, behavior: 'instant' });
+    if (above && d && window.scrollY === y0 && Date.now() - lastScroll > 150) jump(y0 + d);
   }
   function shapeKnown(file, r) {
     if (!(r > 0)) return;
@@ -202,13 +217,31 @@
     if (b.length < 24) return 0;
     if (b[0] === 0x89 && b[1] === 0x50) return (((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19]) >>> 0) / ((((b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]) >>> 0) || 1);
     if (b[0] !== 0xFF || b[1] !== 0xD8) return -1;
-    for (var i = 2, m, len; i + 9 < b.length; i += 2 + len) {
+    for (var i = 2, m, len, r, turned = false; i + 9 < b.length; i += 2 + len) {
       if (b[i] !== 0xFF) return -1;
       m = b[i + 1]; len = (b[i + 2] << 8) | b[i + 3];
-      if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return ((b[i + 7] << 8) | b[i + 8]) / (((b[i + 5] << 8) | b[i + 6]) || 1);
+      if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) { r = ((b[i + 7] << 8) | b[i + 8]) / (((b[i + 5] << 8) | b[i + 6]) || 1); return turned ? 1 / r : r; }
       if (len < 2) return -1;
+      // a photo straight from a phone is often stored on its side, with a note (Exif) saying which way up to show it
+      if (m === 0xE1 && b[i + 4] === 0x45 && b[i + 5] === 0x78 && b[i + 6] === 0x69 && b[i + 7] === 0x66 && b[i + 8] === 0 && b[i + 9] === 0) {
+        if (i + 2 + len > b.length) return 0;
+        turned = turnedIn(b, i + 10, i + 2 + len);
+      }
     }
     return 0;
+  }
+  function turnedIn(b, t, end) {   // does the Exif note starting at t say the picture is shown turned a quarter?
+    if (t + 8 > end) return false;
+    var le = b[t] === 0x49;
+    var u16 = function (p) { return le ? b[p] | (b[p + 1] << 8) : (b[p] << 8) | b[p + 1]; };
+    var u32 = function (p) { return (le ? b[p] | (b[p + 1] << 8) | (b[p + 2] << 16) | (b[p + 3] << 24) : (b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]) >>> 0; };
+    var dir = t + u32(t + 4), n, k, e, v;
+    if (dir + 2 > end) return false;
+    for (n = u16(dir), k = 0; k < n; k++) {
+      e = dir + 2 + 12 * k; if (e + 12 > end) return false;
+      if (u16(e) === 0x0112) { v = u16(e + 8); return v >= 5 && v <= 8; }
+    }
+    return false;
   }
   var probing = {};
   function learnShapes() {
@@ -259,13 +292,13 @@
   function certBeside(x) { return !!(x && x.certificate) && !list(x.images).some(function (im) { return im && im.src; }); }
   function withCertificate(x) {
     if (!x || !x.certificate || certBeside(x)) return x ? x.images : [];
-    var cap = tx(x, 'certificate_caption') || ui('certificate');
-    return list(x.images).concat([{ src: x.certificate, caption: cap, caption_ko: cap, whole: true, sheet: true }]);
+    var cap = tx(x, 'certificate_caption') || ui('certificate'), nt = tx(x, 'certificate_note');
+    return list(x.images).concat([{ src: x.certificate, caption: cap, caption_ko: cap, note: nt, note_ko: nt, whole: true, sheet: true }]);
   }
   function certificate(x) {
     if (!certBeside(x)) return '';
     var cap = esc(tx(x, 'certificate_caption') || ui('certificate'));
-    return '<figure class="cert"><button type="button" class="shot-btn" data-full="' + esc(src(x.certificate)) + '" data-cap="' + cap + '" aria-label="' + cap + '">' +
+    return '<figure class="cert"><button type="button" class="shot-btn" data-full="' + esc(src(x.certificate)) + '" data-cap="' + cap + '" data-note="' + esc(tx(x, 'certificate_note')) + '" aria-label="' + cap + '">' +
       '<img loading="lazy" src="' + esc(src(x.certificate)) + '" alt="' + cap + '"></button></figure>';
   }
 
@@ -295,7 +328,7 @@
     });
     var facts = [];
     if (current.length) facts.push([ui('now'), current.join('<br>')]);
-    var ints = list(p.interests).map(function (c) { return '<li>' + esc(tx(c, 'label')) + '</li>'; }).join('');
+    var ints = list(p.interests).map(function (c) { var t = (typeof c === 'string' ? c : tx(c, 'label')).trim(); return t ? '<li>' + esc(t) + '</li>' : ''; }).join('');
     if (ints) facts.push([ui('interests'), '<ul class="inline-list">' + ints + '</ul>']);
     if (p.location) facts.push([ui('based'), esc(tx(p, 'location'))]);
     // the opening statement stands beside the portrait; what follows runs below it at full width on a phone
@@ -390,7 +423,7 @@
       var i = items.indexOf(x), kind = String(x.kind || 'paper');
       var links = list(x.links).concat(x.url ? [{ label: ui('pub_open'), url: x.url }] : []);
       return '<article class="row" id="' + slug('publications', i) + '">' +
-        dateCell(span(x.date, '', false), '<span class="kind">' + esc(ui('pub_' + kind)) + '</span>', x) +
+        dateCell(span(x.date, '', false), '<span class="kind">' + esc(kindWord('pub_', kind)) + '</span>', x) +
         '<div class="row-main">' +
           '<h3>' + esc(tx(x, 'title')) + '</h3>' +
           (x.authors ? '<p class="row-sub pub-authors">' + authors(tx(x, 'authors')) + '</p>' : '') +
@@ -405,13 +438,14 @@
     $('awardsBody').innerHTML = '<div class="rows">' + sorted(DATA.awards.items, function (x) { return x.date; }, function (x) { return x.date; }).map(function (x) {
       var i = DATA.awards.items.indexOf(x), cat = String(x.category || 'award');
       return '<article class="row" id="' + slug('awards', i) + '">' +
-        dateCell(span(x.date, x.end, false), '<span class="kind">' + esc(ui('kind_' + cat)) + '</span>', x) +
+        dateCell(span(x.date, x.end, false), '<span class="kind">' + esc(kindWord('kind_', cat)) + '</span>', x) +
         '<div class="row-main">' +
           '<div class="row-top' + (certBeside(x) ? ' has-cert' : '') + '">' +
             '<h3>' + esc(tx(x, 'title')) + '</h3>' +
             '<p class="row-sub">' + esc(tx(x, 'issuer')) + '</p>' +
-            certificate(x) +
+            (certBeside(x) ? '<div class="row-body">' + certificate(x) : '') +
             (x.description ? '<div class="row-text">' + prose(tx(x, 'description')) + '</div>' : '') +
+            (certBeside(x) ? '</div>' : '') +
           '</div>' +
           points(x.points) + docs(x.documents, x.links) + gallery(withCertificate(x)) +
         '</div></article>';
@@ -824,9 +858,35 @@
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
+  // Where the words of an entry are set flush at both sides (style.css, from 1040px), the last line of a paragraph
+  // keeps its natural end. When that end falls just short of the right line, within a twelfth of the width, the
+  // last line is set flush as well, so that it does not stop a few letters before the line everything else ends on.
+  function fitLines() {
+    var els = [].slice.call(document.querySelectorAll('.row .prose, .row .pts li')), gaps;
+    els.forEach(function (el) { el.style.textAlignLast = ''; });
+    gaps = els.map(function (el) {
+      var cs = getComputedStyle(el), r, q, box;
+      if (cs.textAlign !== 'justify' || !document.createRange) return null;
+      r = document.createRange(); r.selectNodeContents(el); q = r.getClientRects(); if (!q.length) return null;
+      box = el.getBoundingClientRect();
+      return { gap: box.right - (parseFloat(cs.paddingRight) || 0) - q[q.length - 1].right, width: box.width };
+    });
+    els.forEach(function (el, i) { var g = gaps[i]; if (g && g.gap > 0.5 && g.gap <= g.width * 0.08) el.style.textAlignLast = 'justify'; });
+  }
   function renderAll() {
     applyStatic(); renderHero(); fitHeroTop(); renderNote(); renderAbout(); fitAbout(); renderTimeline(); renderResearch(); renderPublications(); renderProjects();
-    renderAwards(); renderEducation(); renderSkills(); renderDomainMap(); Object.keys(shapes).forEach(function (f) { shapeKnown(f, shapes[f]); }); layGalleries(); learnShapes(); readFrame(); reveal();
+    renderAwards(); renderEducation(); renderSkills(); renderDomainMap(); Object.keys(shapes).forEach(function (f) { shapeKnown(f, shapes[f]); }); layGalleries(); learnShapes(); readFrame(); reveal(); fitLines(); awaitFonts();
+  }
+  // Web fonts arrive after the first layout and change every measured width. The text has just been written, so ask
+  // for the fonts it needs and measure again when they are there (not every browser announces late fonts by itself).
+  function refit() { fitHeroTop(); fitTimeline(); fitNav(); fitAbout(); fitLines(); keep(); }
+  function awaitFonts() {
+    var F = document.fonts, t, sans = '"Pretendard Variable"', mono = '"IBM Plex Mono"';
+    if (!F || !F.load || !window.Promise) return;
+    try {
+      t = (document.body.textContent || '').slice(0, 20000);
+      Promise.all([F.load('400 16px ' + sans, t), F.load('600 16px ' + sans, t), F.load('400 12px ' + mono, t), F.load('500 12px ' + mono, t)]).then(refit, function () {});
+    } catch (e) {}
   }
   function setLang(l) { lang = l; try { localStorage.setItem('lang', l); } catch (e) {} renderAll(); }
   function currentTheme() {
@@ -904,28 +964,185 @@
   }
 
   // ───────── lightbox ─────────
+  // A picture opened large covers the page. While it is open the page behind stays where it is, the keyboard stays
+  // with the picture, and the Back button (the usual way to leave a full-screen picture on a phone) closes it rather
+  // than leaving the site: opening adds one step to the browser's history, and closing takes that step back.
   function lightbox() {
-    var lb = $('lightbox'), img = lb.querySelector('img'), cap = lb.querySelector('figcaption');
-    document.addEventListener('click', function (ev) {
-      var b = ev.target.closest && ev.target.closest('.shot-btn');
-      if (b) {
-        var t = b.getAttribute('data-cap') || '', nt = b.getAttribute('data-note') || '';
-        img.src = b.getAttribute('data-full');
-        cap.innerHTML = (t ? '<span class="cap-t">' + esc(t) + '</span>' : '') + (nt ? '<span class="cap-n">' + esc(nt) + '</span>' : '');
-        lb.classList.remove('out'); lb.hidden = false; return;
+    var lb = $('lightbox'), img = lb.querySelector('img'), cap = lb.querySelector('figcaption'), x = lb.querySelector('.lb-close');
+    var shown = false, from = null, last = null, timer = 0, quiet = false, onStep = false, y0 = 0;
+    function hold(on) {
+      var root = document.documentElement, bar = window.innerWidth - root.clientWidth;
+      root.style.overflow = on ? 'hidden' : '';
+      root.style.paddingRight = on && bar > 0 ? bar + 'px' : '';     // the room a scrollbar took, so nothing shifts sideways
+    }
+    // no ring round what the page itself focused after a tap or a mouse click; the first key pressed brings it back
+    function still(on) { quiet = on; x.classList.toggle('quiet', on); if (last) last.classList.toggle('quiet', on); }
+    function open(b, soft, stepped) {      // stepped: reached with the Forward button, so the step in the history is already there
+      var t = b.getAttribute('data-cap') || '', nt = b.getAttribute('data-note') || '';
+      clearTimeout(timer);
+      if (!shown) {
+        if (last) last.classList.remove('quiet');
+        shown = true; from = last = b; y0 = window.scrollY; hold(true);
+        if (!stepped) { try { history.scrollRestoration = 'manual'; history.pushState({ lb: 1 }, ''); onStep = true; } catch (e) {} }
       }
-      if (!lb.hidden && (ev.target === lb || ev.target.closest('.lb-close'))) close();
-    });
-    function close() {
-      if (lb.hidden) return;
+      img.src = b.getAttribute('data-full');
+      cap.innerHTML = (t ? '<span class="cap-t">' + esc(t) + '</span>' : '') + (nt ? '<span class="cap-n">' + esc(nt) + '</span>' : '');
+      lb.classList.remove('out'); lb.hidden = false;
+      still(!!soft);
+      try { x.focus({ preventScroll: true }); } catch (e) {}
+    }
+    function hide() {
+      if (!shown) return;
+      shown = false; hold(false);
+      try { if (from && from.focus && document.contains(from)) from.focus({ preventScroll: true }); } catch (e) {}
+      from = null;
       if (reduced) { lb.hidden = true; return; }
       lb.classList.add('out');
-      setTimeout(function () { lb.hidden = true; lb.classList.remove('out'); }, 260);
+      clearTimeout(timer);
+      timer = setTimeout(function () { lb.hidden = true; lb.classList.remove('out'); }, 260);
     }
-    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') close(); });
+    function close() {
+      if (!shown) return;
+      var stepped = false; try { stepped = !!(history.state && history.state.lb); } catch (e) {}
+      hide();
+      if (stepped) { try { history.back(); } catch (e) {} }
+    }
+    // The step back that closes a picture must leave the page where it is. With "#research" in the address a browser
+    // may take that step as a move to the section again, so for a moment any such move is undone.
+    function stay() {
+      var y = y0, t0 = Date.now(), n = 0;
+      (function tick() {
+        if (shown) return;
+        if (lastInput <= t0 && ++n < 45) {
+          if (Math.abs(window.scrollY - y) > 1) jump(y);
+          requestAnimationFrame(tick);
+        } else { try { history.scrollRestoration = 'auto'; } catch (e) {} }
+      })();
+    }
+    document.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('.shot-btn');
+      if (b) open(b, ev.detail > 0);
+    });
+    // on the box itself: phones on iOS do not pass a tap on a plain area up to the document
+    lb.addEventListener('click', function (ev) { if (ev.target === lb || (ev.target.closest && ev.target.closest('.lb-close'))) close(); });
+    window.addEventListener('popstate', function (ev) {
+      var was = onStep; onStep = !!(ev.state && ev.state.lb);
+      if (!onStep) { hide(); if (was) stay(); return; }
+      if (shown) return;
+      y0 = window.scrollY;
+      if (last && document.contains(last)) open(last, true, true);       // Forward after a picture was closed shows it again
+      else { try { history.back(); } catch (e) {} }                      // nothing to show: not a step to stop on
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (quiet) still(false);
+      // a key held down must not close what it has just opened, and open it again
+      if (ev.repeat && ev.key === 'Enter' && (shown || (ev.target.closest && ev.target.closest('.shot-btn')))) { ev.preventDefault(); return; }
+      if (!shown) return;
+      if (ev.key === 'Escape') close();
+      else if (ev.key === 'Tab') { ev.preventDefault(); try { x.focus({ preventScroll: true }); } catch (e) {} }
+    });
+    // The box stops a finger from scrolling the page behind it. Once the reader has pinched in to read small print,
+    // one finger has to move the enlarged view again.
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { lb.style.touchAction = window.visualViewport.scale > 1.01 ? 'pan-x pan-y pinch-zoom' : ''; });
+    // a step left over from a picture that was open when the page was reloaded: go back off it, so that the next Back
+    // leaves the page as the reader expects
+    try {
+      if (history.state && history.state.lb) {
+        history.back();
+        setTimeout(function () { try { if (!shown) history.scrollRestoration = 'auto'; } catch (e) {} }, 1200);
+      }
+    } catch (e) {}
+  }
+
+  // ───────── keeping a place ─────────
+  // The sections are filled in only once the content files have come, so the browser's own move to "#awards", or back
+  // to where the reader was before a reload, is made on an empty page and misses. Both are made again here when the
+  // page is drawn. And for a few seconds after any jump the fonts and picture shapes still arriving can move the
+  // target away; the jump is then put right. That is done only as far as the target itself has moved: a page that
+  // stands further off than that has been moved by the reader (Back, a tap on the status bar, find in page), and
+  // is left alone.
+  var pin = null, lastInput = 0, again = 0;
+  function topOf(el) { var y = 0; while (el) { y += el.offsetTop; el = el.offsetParent; } return y; }
+  function placeOf(el) {         // where the page stands when a link to `el` has been followed
+    var pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, mar = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    return topOf(el) - pad - mar;
+  }
+  function keep() {
+    if (!pin) return;
+    if (Date.now() - pin.at > 9000 || !document.contains(pin.el)) { pin = null; return; }
+    if (Date.now() - pin.at < 250 || Date.now() - lastScroll < 160) {            // an eased jump has yet to start, or is still on its way
+      clearTimeout(again); again = setTimeout(keep, 200);
+      return;
+    }
+    var y = spot(pin), gap = Math.abs(window.scrollY - y);
+    if (gap > Math.abs(y - pin.y) + 20) { pin = null; return; }      // further off than the target has moved: the reader's doing
+    if (gap > 20) jump(y);
+    pin.y = y;
+  }
+  function spot(p) { return Math.max(0, Math.min(p.place(), document.documentElement.scrollHeight - window.innerHeight)); }
+  function follow(el, place, now) {
+    var p = pin = { el: el, place: place, at: Date.now() };
+    p.y = spot(p);                 // where the browser's own move, or the one made here, is about to leave the page
+    if (now) jump(p.y);
+    [300, 800, 1500, 2500, 4000, 6000, 8500].forEach(function (ms) { setTimeout(function () { if (pin === p) keep(); }, ms); });
+  }
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, function () { lastInput = Date.now(); pin = null; }, { passive: true }); });
+  if (window.ResizeObserver) { try { new ResizeObserver(function () { fitLines(); keep(); }).observe($('main')); } catch (e) {} }
+  // Back or Forward to another address: the page goes where the browser takes it
+  function unpin() { var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {} if (pin && pin.el.id !== id) pin = null; }
+  window.addEventListener('popstate', unpin);
+  window.addEventListener('hashchange', unpin);
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href^="#"]'), el = null;
+    if (!a || ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;     // with a key held the link opens elsewhere
+    try { el = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))); } catch (e) {}
+    if (el) follow(el, function () { return placeOf(el); });
+  });
+  // Kept when the page is left and also whenever it goes out of sight: a phone may drop a hidden tab without a word.
+  function savePlace() {
+    try {
+      var c = document.querySelectorAll('#main .sec, #main .row[id], #contact'), at = null, i;
+      for (i = 0; i < c.length; i++) if (!c[i].hidden && c[i].id && c[i].getBoundingClientRect().top <= 96) at = c[i];
+      sessionStorage.setItem('place', JSON.stringify(at ? { id: at.id, d: Math.round(topOf(at) - window.scrollY) } : { y: Math.round(window.scrollY) }));
+    } catch (e) {}
+  }
+  window.addEventListener('pagehide', savePlace);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') savePlace(); });
+  function arrive() {
+    var nav = null, saved = null, id = '', el;
+    try { nav = performance.getEntriesByType('navigation')[0]; } catch (e) {}
+    try { saved = JSON.parse(sessionStorage.getItem('place') || 'null'); } catch (e) {}
+    if (nav && (nav.type === 'reload' || nav.type === 'back_forward') && saved) {
+      el = saved.id ? document.getElementById(String(saved.id)) : null;
+      if (el && isFinite(saved.d)) follow(el, function () { return topOf(el) - saved.d; }, true);
+      else if (saved.y > 0) jump(saved.y);
+      return;
+    }
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+    el = id && id !== 'hero' ? document.getElementById(id) : null;
+    if (el) follow(el, function () { return placeOf(el); }, true);
   }
 
   // ───────── start ─────────
+  // A content file as read, with the slips of a hand edit put right so that one of them cannot blank the page: an
+  // empty line in a list is dropped, a bullet or a photo written as plain text is taken as its text or its file,
+  // and a kind written with a capital is read as the kind it means.
+  function tidy(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return {};
+    ['items', 'skills', 'languages', 'credentials'].forEach(function (k) {
+      if (!Array.isArray(d[k])) return;
+      d[k] = d[k].filter(function (x) { return x && typeof x === 'object' && !Array.isArray(x); });
+      d[k].forEach(function (x) {
+        ['points', 'details'].forEach(function (p) {
+          if (Array.isArray(x[p])) x[p] = x[p].filter(function (v) { return v != null && v !== ''; }).map(function (v) { return typeof v === 'object' ? v : { text: String(v) }; });
+        });
+        ['images', 'documents', 'links', 'tags', 'tags_ko', 'items', 'items_ko'].forEach(function (p) { if (Array.isArray(x[p])) x[p] = x[p].filter(function (v) { return v != null && v !== ''; }); });
+        if (Array.isArray(x.images)) x.images = x.images.map(function (v) { return typeof v === 'object' ? v : { src: String(v) }; });
+        ['category', 'kind'].forEach(function (p) { if (typeof x[p] === 'string' && window.I18N.en[(p === 'kind' ? 'pub_' : 'kind_') + x[p].trim().toLowerCase()]) x[p] = x[p].trim().toLowerCase(); });
+      });
+    });
+    return d;
+  }
   function start() {
     try { lang = localStorage.getItem('lang') || ''; } catch (e) { lang = ''; }
     if (lang !== 'en' && lang !== 'ko') lang = /^ko/i.test(navigator.language || '') ? 'ko' : 'en';
@@ -955,7 +1172,8 @@
         if (!r.ok) throw new Error('content/' + f + '.yml — HTTP ' + r.status);
         return r.text();
       }).then(function (t) {
-        try { DATA[f] = window.jsyaml.load(t) || {}; }
+        if (!window.jsyaml) throw new Error('assets/js-yaml.min.js did not load. Please reload the page.');
+        try { DATA[f] = tidy(window.jsyaml.load(t)); }
         catch (err) { throw new Error('content/' + f + '.yml — ' + (err.reason || err.message) + (err.mark ? ' (line ' + (err.mark.line + 1) + ')' : '')); }
         if (f === 'profile') structure = structureFile();
       });
@@ -989,6 +1207,7 @@
       });
       renderNote();
       document.body.classList.add('ready');
+      arrive();
     }).catch(function (err) {
       // A typo in a content file should say where it is, not leave a blank page.
       var box = $('loadError'); box.hidden = false;
@@ -1006,10 +1225,10 @@
     window.addEventListener('scroll', function () { spy(); }, { passive: true });
     window.addEventListener('resize', function () { spy(); });
     $('domainMap').addEventListener('scroll', barEnds, { passive: true });
-    window.addEventListener('resize', function () { fitHeroTop(); fitTimeline(); fitNav(); fitAbout(); });
+    window.addEventListener('resize', function () { fitHeroTop(); fitTimeline(); fitNav(); fitAbout(); fitLines(); });
     // Web fonts arrive after the first layout and change every measured width, so measure again each time a batch lands.
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitHeroTop(); fitTimeline(); fitNav(); fitAbout(); });
-    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { fitHeroTop(); fitTimeline(); fitNav(); fitAbout(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit);
     lightbox(); note();
   }
   start();

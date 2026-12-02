@@ -1,7 +1,7 @@
 # 학력. 날짜는 YYYY-MM 또는 YYYY. 재학 중이면 end를 비워두세요.
 # hide_from_timeline: true 를 적으면 타임라인 그림에서는 빠집니다 (다른 파일의 항목도 동일).
 # 문서 추가: documents 아래에 file(파일 경로)과 label(버튼 이름)을 적으면 항목에 문서 열기 버튼이 생깁니다.
-# 로고·대표 사진: logo에 이미지 경로를 적으면 날짜 아래에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
+# 로고·대표 사진: logo에 이미지 경로를 적으면 항목 오른쪽 위에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
 items:
   - school: DGIST (Daegu Gyeongbuk Institute of Science and Technology)
     school_ko: DGIST (대구경북과학기술원)

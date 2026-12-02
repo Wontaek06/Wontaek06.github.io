@@ -4,7 +4,7 @@
 # 사진 추가: images 아래에 src(이미지 경로), caption(사진 제목), note(사진 아래 한 줄 설명)를 적으면 됩니다.
 # 문서 추가: documents 아래에 file(파일 경로)과 label(버튼 이름)을 적으면 항목에 문서 열기 버튼이 생깁니다.
 # 링크 추가: links 아래에 label(버튼 이름)과 url(주소)을 적으면 항목에 그 페이지로 가는 버튼이 생깁니다.
-# 로고·대표 사진: logo에 이미지 경로를 적으면 날짜 아래에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
+# 로고·대표 사진: logo에 이미지 경로를 적으면 항목 오른쪽 위에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
 items:
   - title: MetaBowlight
     title_ko: MetaBowlight
@@ -42,7 +42,7 @@ items:
     start: 2022-11
     end: 2023-11
     logo: images/logos/dshs.png
-    award: Excellence Award, National Science Exhibition (Minister of Science and ICT Award)
+    award: Excellence Award, The National Science Exhibition (Minister of Science and ICT Award)
     award_ko: 제69회 전국과학전람회 생물 분야 우수상 (과학기술정보통신부장관상)
     summary: Driven by an interest in environmental neurotoxins such as microcystins and their potential links to neurodegenerative diseases like Alzheimer's and Parkinson's, I developed a sustainable method to eliminate toxic cyanobacteria. The project connected environmental bio-engineering with my core interest in preventing neurodegeneration at its source.
     summary_ko: 마이크로시스틴 같은 환경 신경독소가 알츠하이머병, 파킨슨병 등 신경퇴행성 질환과 관련될 수 있다는 점에 주목해, 독성 남세균을 친환경적으로 없애는 방법을 개발했습니다. 신경퇴행을 원인 단계에서부터 막고 싶다는 제 관심을 환경 생명공학과 연결한 연구입니다.
@@ -68,7 +68,7 @@ items:
     start: 2023-03
     end: 2023-12
     logo: images/logos/dshs.png
-    award: Excellence Award, National Creative R&E Program for Science-Gifted Students (KOFAC)
+    award: Excellence Award, National Creative Research & Education (R&E) Program for Science-Gifted Students
     award_ko: 2023 과학영재 창의연구(R&E) 연구과제 발표대회 생물 분야 우수상
     summary: Used Orbitrap mass spectrometry to analyze and quantify non-invasive biomarkers in saliva, demonstrating potential for clinical diagnostics, and compared individual salivary protein profiles across a cohort.
     summary_ko: Orbitrap 질량분석기로 타액 속 바이오마커를 분석·정량해 비침습 진단에 활용될 가능성을 확인하고, 참여자별 타액 단백질 프로파일을 비교했습니다.

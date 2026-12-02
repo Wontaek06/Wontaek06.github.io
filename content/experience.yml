@@ -3,7 +3,7 @@
 # 글 쓰는 양식 (모든 항목 공통): summary는 "~습니다"로 끝나는 짧은 문단, points는 한 일을 적는 짧은 목록입니다 (머리말 없이 한 일부터).
 # 사진 추가: images 아래에 src(이미지 경로), caption(사진 제목), note(사진 아래 한 줄 설명)를 적으면 됩니다.
 # 문서 추가: documents 아래에 file(파일 경로)과 label(버튼 이름)을 적으면 항목에 문서 열기 버튼이 생깁니다.
-# 로고·대표 사진: logo에 이미지 경로를 적으면 날짜 아래에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
+# 로고·대표 사진: logo에 이미지 경로를 적으면 항목 오른쪽 위에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
 items:
   - title: Undergraduate Student Researcher
     title_ko: 학부연구생

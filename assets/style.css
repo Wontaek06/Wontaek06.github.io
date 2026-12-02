@@ -80,6 +80,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* Android Chrome lays a blue box over anything tapped; the site has its own pressed and focus states */
 a, button, summary { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 1.5px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.quiet:focus-visible { outline: none; }
 ::selection { background: var(--ink); color: var(--bg); }
 .mono { font-family: var(--mono); }
 /* wherever the monospaced face is used, its zero is the plain one (no dot inside) */
@@ -381,32 +382,24 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
   .hero-links .btn { height: 34px; }
 }
 
-/* ───────── Sections: label column + entries ───────── */
+/* ───────── Sections: a heading, and under it the entries ───────── */
 main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
 /* --sec-top is the clear space above a section's heading. The first section follows the navigation bar, which keeps a
    gap of its own below it, so it takes that much less and every heading has the same space above it. */
-.sec { --sec-top: clamp(52px, 6.4vw, 88px); display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); padding: var(--sec-top) 0 0; }
+.sec { --sec-top: clamp(52px, 6.4vw, 88px); display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(22px, 2.8vw, 34px); padding: var(--sec-top) 0 0; }
 #about { padding-top: calc(var(--sec-top) - var(--bar-gap)); }
 .sec[hidden] { display: none; }                  /* a section with nothing in it yet (publications) */
 .sec:last-child { padding-bottom: clamp(64px, 8vw, 112px); }
-.sec-head { position: sticky; top: calc(var(--bar-h) + 22px); align-self: start; }
-/* A jump from the menu lands a section with its heading where the heading then stays (22px under the bar), so that
-   the heading of the section before it, which stays put until its section ends, has gone. */
-@media (min-width: 900px) { .sec + .sec { scroll-margin-top: calc(4px - var(--sec-top)); } }
-.sec--full { grid-template-columns: minmax(0, 1fr); gap: 34px; }
-.sec--full .sec-head { position: static; }
+/* A jump from the menu lands a heading the same distance under the bar at every width (the space above a heading
+   grows with the screen; the part of it beyond the phone's 52px is left above the screen). */
+.sec + .sec { scroll-margin-top: calc(52px - var(--sec-top)); }
 .sec--full .sec-note { max-width: none; }
 .sec-head h2 { font-size: clamp(26px, 2.5vw, 34px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; text-wrap: balance; }
-.sec-note { margin-top: 14px; font-size: 13.5px; color: var(--muted); line-height: 1.6; max-width: 22em; text-wrap: pretty; }
+.sec-note { margin-top: 14px; font-size: 13.5px; color: var(--muted); line-height: 1.6; max-width: 34em; text-wrap: pretty; }
 .sec-body { min-width: 0; }
-@media (max-width: 899px) {
-  .sec { grid-template-columns: minmax(0, 1fr); gap: 22px; }
-  .sec-head { position: static; }
-  .sec-note { max-width: 34em; }
-}
 
 .label { font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
-.prose { color: var(--muted); font-size: 15.5px; max-width: 62ch; text-wrap: pretty; }
+.prose { color: var(--muted); font-size: 15.5px; max-width: var(--measure, 62ch); text-wrap: pretty; }
 .prose + .prose { margin-top: 0.8em; }
 
 /* About */
@@ -449,14 +442,24 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
 
 /* Entry rows (research, projects, honors, education) */
 .rows { border-top: 1px solid var(--ink); }
-.row { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 24px; padding: 30px 0 34px; border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--bar-h) + 18px); }
-.row-date { font-size: 12px; color: var(--muted); padding-top: 5px; letter-spacing: 0.02em; display: flex; flex-direction: column; gap: 8px; }
+/* An entry is one block at every width. Its logo stands at the top right and the words run to its left. On a phone
+   the date is a line above the title; from 721px the dates stand in a margin of their own at the left (--dates). */
+.row { --dates: 192px; --measure: 100%; padding: 30px 0 34px var(--dates); border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--bar-h) + 18px); }
+.row::after { content: ""; display: block; clear: both; }
+.row-date { font-size: 12px; color: var(--muted); letter-spacing: 0.02em; line-height: 1.5; }
+.row-date > span:not(.logo) { float: left; clear: left; width: calc(var(--dates) - 24px); margin: 5px 0 0 calc(0px - var(--dates)); }
+.row-date > span:not(.logo) + span { margin-top: 8px; }
 .row-date .kind { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
 .row-date .now { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); }
 .row-date .now::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 /* A logo or photo standing for the entry. Logos sit whole on a light tile, so any logo reads in both themes;
    when a dark-theme version is given the tile takes the page's own surface instead. Photos fill the tile. */
-.logo { display: block; order: 9; width: 88px; height: 88px; margin-top: 10px; padding: 10px; border-radius: 17px; background: var(--tile); border: 1px solid var(--line); overflow: hidden; }
+.logo { display: block; float: right; width: 64px; height: 64px; margin: 2px 0 6px 14px; padding: 6px; border-radius: 13px; background: var(--tile); border: 1px solid var(--line); overflow: hidden; }
+/* the title and the line under it keep clear of the logo for their whole length, not only beside it; where a
+   certificate stands below the logo, they keep to the column of the words beside the certificate */
+.row:has(.logo) :is(h3, .row-sub) { margin-right: 78px; }
+.row:has(.logo) .row-top.has-cert > :is(h3, .row-sub) { margin-right: 107px; }
+.row:has(.logo) .row-top:has(.cert.wide) > :is(h3, .row-sub) { margin-right: 151px; }
 .logo img { display: block; width: 100%; height: 100%; object-fit: contain; transform: scale(var(--k, 1)); }
 .logo.photo img { transform: none; }
 .logo.photo { padding: 0; }
@@ -468,7 +471,7 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
 .row-sub { margin-top: 5px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
 .row-meta { margin-top: 7px; font-size: 11.5px; color: var(--faint); letter-spacing: 0.03em; }
 .row .prose { margin-top: 14px; }
-.pts { margin-top: 12px; max-width: 62ch; color: var(--muted); font-size: 15.5px; }
+.pts { margin-top: 12px; max-width: var(--measure, 62ch); color: var(--muted); font-size: 15.5px; }
 .pts li { position: relative; padding-left: 18px; }
 .pts li + li { margin-top: 7px; }
 .pts li::before { content: ""; position: absolute; left: 1px; top: 0.78em; width: 7px; height: 1px; background: var(--line-strong); }
@@ -476,7 +479,7 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
 .row-note .label { flex: none; color: var(--accent); }
 .tags { display: flex; flex-wrap: wrap; gap: 4px 0; margin-top: 16px; font-family: var(--mono); font-size: 11px; color: var(--faint); letter-spacing: 0.03em; }
 .tags li:not(:last-child)::after { content: "·"; margin: 0 9px; }
-.docs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; max-width: 62ch; }
+.docs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; max-width: var(--measure, 62ch); }
 .docs li { min-width: 0; max-width: 100%; }
 .doc { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 34px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 11px; font-size: 13.5px; font-weight: 500; letter-spacing: -0.005em; transition: border-color 0.45s var(--ease-io); }
 .doc:hover { border-color: var(--ink); }
@@ -486,52 +489,57 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
 .doc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row:target h3 { animation: mark 2.4s var(--ease-io); }
 @keyframes mark { 0%, 35% { color: var(--accent); } }
-/* An award's certificate: a small sheet right beside the words, which opens large when pressed. On a wide page it
-   stands in its own column next to the text; on a phone the title keeps the full width and the description runs
-   round the sheet. */
+/* An award's certificate: a small sheet which opens large when pressed. It stands at the right under the logo, and
+   the words keep to their own column all the way down: nothing runs under the sheet or between it and the logo. */
 .cert { margin: 0; }
 .cert .shot-btn { border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 10px 22px -14px rgba(10, 14, 20, 0.45); }
 .cert img { display: block; width: 100%; height: auto; transition: transform 0.9s var(--ease); }
-.row-top.has-cert { display: grid; grid-template-columns: minmax(0, 62ch) auto; grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 36px; justify-content: start; }
-.row-top.has-cert > h3 { grid-area: 1 / 1; }
-.row-top.has-cert > .row-sub { grid-area: 2 / 1; }
-.row-top.has-cert > .row-text { grid-area: 3 / 1; }
-.row-top.has-cert > .cert { grid-area: 1 / 2 / 5 / 3; width: 116px; margin-top: 5px; }
-.row-top.has-cert > .cert.wide { width: 176px; }
+.row-top.has-cert::after { content: ""; display: block; clear: both; }
+.row-top.has-cert .cert { float: right; clear: right; width: 88px; margin: 5px 1px 8px 18px; }
+.row-top.has-cert .cert.wide { width: 132px; }
+.row-top.has-cert .row-text { margin-right: 107px; }
+.row-top:has(.cert.wide) .row-text { margin-right: 151px; }
+/* in so narrow a column the lines are simply filled, one after another, so that none ends far short of the rest */
+@media (max-width: 720px) { .row-top.has-cert .row-text .prose { text-wrap: wrap; } }
 @media (max-width: 720px) {
-  .row-top.has-cert { display: block; }
-  .row-top.has-cert::after { content: ""; display: block; clear: both; }
-  .row-top.has-cert > .cert { float: right; clear: right; width: 88px; margin: 19px 1px 8px 18px; }
-  .row-top.has-cert > .cert.wide { width: 132px; }
-  /* the words keep to their own column all the way down: nothing runs under the certificate or between it and the logo */
-  .row-top.has-cert > .row-text { margin-right: 107px; }
-  /* in so narrow a column the lines are simply filled, one after another, so that none ends far short of the rest */
-  .row-top.has-cert > .row-text .prose { text-wrap: wrap; }
-  .row-top:has(.cert.wide) > .row-text { margin-right: 151px; }
-}
-@media (max-width: 720px) {
-  /* On a phone the logo stands at the top right of its entry: its top on the line of the date, its right edge on the
-     edge of the text, and the date and the title run to its left. */
-  .row { display: block; padding: 26px 0 28px; }
-  .row::after { content: ""; display: block; clear: both; }
-  .row-date { display: block; padding-top: 0; line-height: 1.5; }
-  .row-date > span:not(.logo) { display: inline-block; vertical-align: baseline; }
-  .row-date > span:not(.logo) + span { margin-left: 12px; }
+  /* On a phone there is no margin for the dates: the date is a line above the title, with the logo's top on it. */
+  .row { --dates: 0px; padding: 26px 0 28px; }
+  .row-date > span:not(.logo) { float: none; width: auto; margin: 0; display: inline-block; vertical-align: baseline; }
+  .row-date > span:not(.logo) + span { margin: 0 0 0 12px; }
   .row-date .now { display: inline-flex; }
   .row-main { margin-top: 10px; }
-  .logo { float: right; width: 64px; height: 64px; margin: 2px 0 6px 14px; padding: 6px; border-radius: 13px; }
-  /* the title and the line under it keep clear of the logo for their whole length, not only beside it; where a
-     certificate stands below the logo, they keep to the column of the words beside the certificate */
-  .row:has(.logo) :is(h3, .row-sub) { margin-right: 78px; }
-  .row:has(.logo) .row-top.has-cert > :is(h3, .row-sub) { margin-right: 107px; }
-  .row:has(.logo) .row-top:has(.cert.wide) > :is(h3, .row-sub) { margin-right: 151px; }
+}
+
+/* From 721px: the title and the line under it are set larger, to stand beside the logo at about its height, and
+   whatever follows them starts one fixed gap below the logo's bottom edge, or below the last line of the head where
+   that reaches lower. With a certificate, the sheet and the words beside it start on that same line. */
+@media (min-width: 721px) {
+  .row { --logo-gap: 22px; }
+  /* the logo's own margin is the gap: a cleared block starts exactly one gap below it */
+  .logo { margin-bottom: var(--logo-gap); }
+  .row h3 { font-size: clamp(22px, 2.15vw, 28px); line-height: 1.25; }
+  .row-sub { margin-top: 6px; font-size: clamp(15px, 1.3vw, 17px); line-height: 1.45; }
+  .row-main > :is(.row-sub, .row-meta) + :not(.row-meta),
+  .row-top > .row-sub + *,
+  .row-top:not(:has(.row-text)) + * { clear: right; margin-top: var(--logo-gap); }
+  .row-top .row-text > .prose:first-child { margin-top: 0; }
+  /* the top of the sheet stands level with the top of the letters in the first line beside it */
+  .row-top.has-cert .cert { margin-top: 6px; }
+}
+/* Where a line holds enough words (a dozen or so), the words are set flush at both sides, so that every full line
+   ends on the one right line that the logo, the rule, the photos and the tags end on. In a narrower column the same
+   setting would pull the words of a line far apart, so there the lines keep their natural ends, as on a phone. */
+@media (min-width: 1040px) {
+  .row .prose, .row .pts li { text-align: justify; text-wrap: wrap; }
+  /* English: a long word may be divided at the end of a line, never leaving fewer than four letters on either side */
+  :lang(en) .row .prose, :lang(en) .row .pts li { hyphens: auto; hyphenate-limit-chars: 9 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
 }
 
 /* Galleries */
 /* The pictures of an entry stand in lines of one height, each as wide as its own shape, and fill the line (main.js,
    layGallery, sets each picture's width and its line's height). Until that has run, and without it, they stand in a
    plain line 132px high. */
-.gallery { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 12px; margin-top: 20px; max-width: 62ch; }
+.gallery { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 12px; margin-top: 20px; max-width: var(--measure, 62ch); clear: both; }
 .shot { flex: 0 0 auto; width: 176px; min-width: 0; max-width: 100%; }
 .shot-btn { display: block; width: 100%; border-radius: 8px; overflow: hidden; cursor: zoom-in; }
 .shot img { display: block; width: 100%; height: var(--h, 132px); object-fit: cover; transition: transform 0.9s var(--ease); }
@@ -666,20 +674,41 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
 .foot-base { margin-top: clamp(56px, 8vw, 96px); font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--faint); letter-spacing: 0.03em; }
 
 /* ───────── Lightbox, errors ───────── */
-.lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(6, 7, 9, 0.94); display: grid; place-items: center; padding: 24px; }
+.lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(6, 7, 9, 0.94); display: grid; place-items: center; padding: 24px; touch-action: pinch-zoom; -webkit-tap-highlight-color: transparent; }
 .lightbox[hidden] { display: none; }
 .lightbox { animation: lb-in 0.35s var(--ease-io); transition: opacity 0.26s var(--ease-io); }
 .lightbox.out { opacity: 0; }
 .lightbox img { animation: lb-img 0.5s var(--ease); }
 @keyframes lb-in { from { opacity: 0; } }
 @keyframes lb-img { from { opacity: 0; transform: scale(0.975); } }
-.lightbox img { max-width: min(1100px, 92vw); max-height: 80vh; display: block; border-radius: 8px; }
+/* the picture leaves room for its words below, also on a phone held sideways, and stands in the middle */
+.lightbox img { max-width: min(1100px, calc(100vw - 48px)); max-height: min(80vh, calc(100vh - 170px)); max-height: min(80dvh, calc(100dvh - 170px)); display: block; margin-inline: auto; border-radius: 8px; }
 .lightbox figcaption { color: #c9cdd3; font-size: 13.5px; margin-top: 14px; text-align: center; max-width: min(64ch, 92vw); margin-inline: auto; text-wrap: balance; }
 .lightbox .cap-t { color: #fff; font-weight: 500; }
 .lightbox .cap-n { margin-top: 5px; line-height: 1.55; }
 .lb-close { position: absolute; top: 16px; right: 22px; font-size: 30px; font-weight: 300; color: #fff; line-height: 1; }
 .load-error { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 200; background: #7a1f2b; color: #fff; padding: 14px 18px; border-radius: 10px; font-family: var(--mono); font-size: 13px; }
 .load-error[hidden] { display: none; }
+
+/* Browsers from before 2023 do not know color-mix(); without these the two paler timeline lines would have no bars
+   and the résumé button would lose its words under the pointer. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .k-project { --c: var(--muted); }
+  .k-education { --c: var(--line-strong); }
+  .btn.primary:hover { background: var(--ink); }
+  .fold-note { background: var(--surface); }
+  .dm-name, .lang, .icon-btn { background: var(--bg); }
+}
+
+/* On paper everything is shown at once: nothing waits to be scrolled to, and the intro takes one page, not three. */
+@media print {
+  .rv, .blk, .bar, #fold, .hero-ctl, .hero-foot, .hero-text > * { opacity: 1 !important; transform: none !important; }
+  .hero { height: auto !important; }
+  .hero-sticky { position: static !important; }
+  .bar { position: static !important; }
+  .lightbox, .load-error, .hero-hint { display: none !important; }
+  .blk i, .blk .aw, .msa-lane { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

@@ -135,8 +135,9 @@ content:
           - { name: summary_ko, label: 요약 (한국어), type: text }
           - { name: points, component: points }
           - { name: links, component: links }
-          - { name: logo, label: "로고 또는 대표 사진 (날짜 아래에 작게 표시)", type: image, options: { media: images } }
+          - { name: logo, label: "로고 또는 대표 사진 (항목 오른쪽 위에 작게 표시)", type: image, options: { media: images } }
           - { name: logo_dark, label: "다크 모드용 로고 (선택)", type: image, options: { media: images } }
+          - { name: logo_scale, label: "로고 크기 (선택, 0.3~1.2)", type: number, description: "비워 두면 사이트가 로고마다 알맞은 크기를 정합니다. 직접 정하고 싶을 때만 적습니다. 1이 칸에 꽉 찬 크기입니다." }
           - { name: documents, component: documents }
           - { name: images, component: gallery }
           - { name: hide_from_timeline, label: 타임라인에서 숨기기, type: boolean }
@@ -200,8 +201,9 @@ content:
           - { name: tags, label: 태그 (영어), type: string, list: true }
           - { name: tags_ko, label: 태그 (한국어), type: string, list: true }
           - { name: links, component: links }
-          - { name: logo, label: "로고 또는 대표 사진 (날짜 아래에 작게 표시)", type: image, options: { media: images } }
+          - { name: logo, label: "로고 또는 대표 사진 (항목 오른쪽 위에 작게 표시)", type: image, options: { media: images } }
           - { name: logo_dark, label: "다크 모드용 로고 (선택)", type: image, options: { media: images } }
+          - { name: logo_scale, label: "로고 크기 (선택, 0.3~1.2)", type: number, description: "비워 두면 사이트가 로고마다 알맞은 크기를 정합니다. 직접 정하고 싶을 때만 적습니다. 1이 칸에 꽉 찬 크기입니다." }
           - { name: documents, component: documents }
           - { name: images, component: gallery }
           - { name: hide_from_timeline, label: 타임라인에서 숨기기, type: boolean }
@@ -236,13 +238,16 @@ content:
           - { name: project, label: "연결된 프로젝트 (선택)", type: string, description: "대회 수상처럼 어떤 프로젝트에서 나온 상이면 그 프로젝트의 타임라인 줄 이름을 그대로 적습니다 (예: 녹조 저감). 타임라인에서 그 프로젝트 막대에 함께 표시됩니다. 비워두면 수상 · 장학 줄에 따로 나옵니다." }
           - { name: description, label: 설명 (영어), type: text }
           - { name: description_ko, label: 설명 (한국어), type: text }
-          - { name: certificate, label: "상장·증서 (글 옆에 작게 표시)", type: image, options: { media: images }, description: "상장이나 장학 증서를 스캔한 이미지를 올리면 이 항목의 글 바로 옆에 작게 나오고, 누르면 크게 보입니다. 비워두면 글이 전체 폭을 씁니다. 활동 사진은 여기 말고 아래 사진 칸에 올립니다." }
+          - { name: certificate, label: "상장·증서", type: image, options: { media: images }, description: "상장이나 장학 증서를 스캔한 이미지를 올리면 이 항목의 글 바로 옆에 작게 나오고, 누르면 크게 보입니다. 사진이 함께 있는 항목에서는 사진 줄의 마지막 칸으로 들어갑니다. 비워두면 글이 전체 폭을 씁니다. 활동 사진은 여기 말고 아래 사진 칸에 올립니다." }
           - { name: certificate_caption, label: "상장 이름 (영어, 비우면 Certificate)", type: string }
           - { name: certificate_caption_ko, label: "상장 이름 (한국어, 비우면 상장)", type: string }
+          - { name: certificate_note, label: "상장 설명 (영어, 사진 줄에 놓일 때 이름 아래 한 줄)", type: string }
+          - { name: certificate_note_ko, label: "상장 설명 (한국어)", type: string }
           - { name: points, component: points }
           - { name: links, component: links }
-          - { name: logo, label: "로고 또는 대표 사진 (날짜 아래에 작게 표시)", type: image, options: { media: images } }
+          - { name: logo, label: "로고 또는 대표 사진 (항목 오른쪽 위에 작게 표시)", type: image, options: { media: images } }
           - { name: logo_dark, label: "다크 모드용 로고 (선택)", type: image, options: { media: images } }
+          - { name: logo_scale, label: "로고 크기 (선택, 0.3~1.2)", type: number, description: "비워 두면 사이트가 로고마다 알맞은 크기를 정합니다. 직접 정하고 싶을 때만 적습니다. 1이 칸에 꽉 찬 크기입니다." }
           - { name: documents, component: documents }
           - { name: images, component: gallery }
           - { name: hide_from_timeline, label: 타임라인에서 숨기기, type: boolean }
@@ -267,8 +272,9 @@ content:
           - { name: end, label: "종료 (재학 중이면 비워두기)", type: string }
           - { name: details, component: points }
           - { name: links, component: links }
-          - { name: logo, label: "로고 또는 대표 사진 (날짜 아래에 작게 표시)", type: image, options: { media: images } }
+          - { name: logo, label: "로고 또는 대표 사진 (항목 오른쪽 위에 작게 표시)", type: image, options: { media: images } }
           - { name: logo_dark, label: "다크 모드용 로고 (선택)", type: image, options: { media: images } }
+          - { name: logo_scale, label: "로고 크기 (선택, 0.3~1.2)", type: number, description: "비워 두면 사이트가 로고마다 알맞은 크기를 정합니다. 직접 정하고 싶을 때만 적습니다. 1이 칸에 꽉 찬 크기입니다." }
           - { name: documents, component: documents }
           - { name: hide_from_timeline, label: 타임라인에서 숨기기, type: boolean }
 

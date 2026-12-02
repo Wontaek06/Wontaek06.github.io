@@ -11,7 +11,7 @@
 # 문서 추가: documents 아래에 file(파일 경로)과 label(버튼 이름)을 적으면 항목에 문서 열기 버튼이 생깁니다.
 # 연결된 프로젝트: 대회 수상처럼 어떤 프로젝트에서 나온 상이면 project에 그 프로젝트의 타임라인 이름(short_ko 또는 short)을 적습니다.
 #   그러면 타임라인에서 그 프로젝트 막대 위에 함께 표시됩니다. 비워두면 수상 · 장학 줄에 따로 표시됩니다.
-# 로고·대표 사진: logo에 이미지 경로를 적으면 날짜 아래에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
+# 로고·대표 사진: logo에 이미지 경로를 적으면 항목 오른쪽 위에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
 items:
   - title: DGIST Presidential Fellowship (DPF)
     title_ko: ""
@@ -39,7 +39,7 @@ items:
     category: scholarship
     description: |
       Selected for a fully funded, seven-month humanities scholarship program that began in March 2026. In Korea it brought seminars led by history and philosophy faculty, reading seminars, guided mindfulness retreats and field visits. In the summer, at the invitation of Prof. Gi-Wook Shin, I spent two weeks at Stanford's Asia-Pacific Research Center (APARC) for special lectures and team research. During the stay in the US we also visited the offices of Meta, Samsung Research America, SK hynix, Google and Apple, where we met engineers and talked with them over meals.
-      In the team research I led the quantitative analysis of our survey data, and we presented the results at the 13th 21st Century Human Values Forum in Andong. It taught me that reading what the numbers leave unexplained takes a humanities perspective.
+      In the team research I led the quantitative analysis of our survey data, and we presented the results at the 13th edition of the 21st Century Human Values Forum in Andong. It taught me that reading what the numbers leave unexplained takes a humanities perspective.
     description_ko: |
       2026년 3월부터 7개월간 이어진 전액 지원 인문 장학 프로그램에 선발되었습니다. 국내에서는 역사·철학 교수진의 세미나와 문헌 강독, 명상 수련, 탐방에 참여했습니다. 여름에는 신기욱 교수의 초청으로 스탠퍼드대학교 아시아태평양연구소(APARC)에 2주간 머물며 특별 강연을 듣고 팀 연구를 진행했습니다. 미국에 머무는 동안 Meta, Samsung Research America, SK하이닉스, Google, Apple 사옥도 방문해, 현직 엔지니어들을 만나 식사를 함께하며 이야기를 나누었습니다.
       팀 연구에서는 설문 데이터의 정량 분석을 주도했고, 그 결과를 안동에서 열린 제13회 21세기 인문가치포럼에서 발표했습니다. 숫자만으로는 설명되지 않는 부분을 읽어 내려면 인문학의 시선이 필요하다는 것을 배웠습니다.
@@ -103,6 +103,8 @@ items:
     certificate: images/photos/arctic-appointment.jpg
     certificate_caption: Letter of appointment
     certificate_caption_ko: 임명장
+    certificate_note: "Issued by the President of KOPRI on 17 July 2024."
+    certificate_note_ko: "2024년 7월 17일 극지연구소장 명의로 받았습니다."
     images:
       - src: images/photos/arctic-radio-silence.jpg
         caption: "\"Shh!\" Radio Silence"
