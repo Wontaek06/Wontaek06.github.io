@@ -98,7 +98,7 @@
   function glue(s) { return String(s).replace(/([)\]」』”’])(?=[가-힣])/g, '$1\u2060'); }
   // English, where the words are set flush at both sides: the last word of a paragraph is not left on a line by
   // itself. Where the browser does not see to that (style.css, from 1040px), it takes the word before it along.
-  function tail(h) { return lang === 'en' ? h.replace(/(\S{1,24}) (\S{1,24})$/, '<span class="tail">$1 $2</span>') : h; }     // not two very long words: they could not share a line
+  function tail(h) { return lang === 'en' ? h.replace(/(^|\s)((?:&#?\w+;|\S){1,24}) ((?:&#?\w+;|\S){1,24})$/, '$1<span class="tail">$2 $3</span>') : h; }     // whole words only, and not very long ones: they could not share a line
   function paras(s) { return String(s).trim().split(/\n+/).map(function (p) { return '<p>' + esc(glue(p)) + '</p>'; }).join(''); }
   // the paragraph of an entry: a line break in the text starts a new paragraph
   function prose(s) { return String(s).trim().split(/\n+/).map(function (p) { return '<p class="prose">' + tail(esc(glue(p.trim()))) + '</p>'; }).join(''); }
@@ -1144,14 +1144,25 @@
     }
     gap = Math.abs(window.scrollY - y);
     pin.seen = now;
-    // Near the end of the page and a little short of the target: the page was stopped by its end while it was shorter
-    // for a moment (a font landing, the puzzle measuring itself), often between two looks from here, so that no move
-    // above accounts for it. It is put right however little or much it is short.
-    ended = y - window.scrollY > 1 && y - window.scrollY <= 200 && y >= h - window.innerHeight - 200;
+    // Near the end of the page and a little short of the target, while the page is still settling (things have moved
+    // of late, or it was loading a moment ago): the page was stopped by its end while it was shorter for a moment (a
+    // font landing, the puzzle measuring itself just after), often between two looks from here, so that the moves seen
+    // above do not account for it, or nothing is seen to have moved at all. It is put right however little or much it
+    // is short. Once the page has come to rest this no longer holds, and a move is the reader's again.
+    ended = (settling() || pin.moves.length > 0) && y - window.scrollY > 1 && y - window.scrollY <= 200 && y >= h - window.innerHeight - 200;
     // further off than all that moving accounts for: the reader's doing
     if (!ended && gap > pin.moves.reduce(function (sum, m) { return sum + m[1]; }, 0) + 20) { pin = null; return; }
     if (gap > 20 || ended) jump(y);
   }
+  // the page itself, or a font for it, is still on its way, or was a moment ago
+  var busyAt = 0;
+  function settling() {
+    if (document.readyState !== 'complete' || (document.fonts && document.fonts.status === 'loading')) busyAt = Date.now();
+    return Date.now() - busyAt < 1500;
+  }
+  // a batch of fonts has landed: everything is measured again, and looked at once more when the puzzle, which measures
+  // itself just after this, has done so
+  function landed() { busyAt = Date.now(); refit(); setTimeout(keep, 150); setTimeout(keep, 600); }
   function spot(p) { return Math.max(0, Math.min(p.place(), document.documentElement.scrollHeight - window.innerHeight)); }
   function follow(el, place, now) {
     var p = pin = { el: el, place: place, at: Date.now(), eased: !now, moves: [], seen: Date.now(), h: document.documentElement.scrollHeight };
@@ -1159,7 +1170,8 @@
     if (now) jump(p.y);
     [300, 800, 1500, 2500, 4000, 6000, 8500].forEach(function (ms) { setTimeout(function () { if (pin === p) keep(); }, ms); });
   }
-  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, function () { lastInput = Date.now(); pin = null; }, { passive: true }); });
+  // (touchmove as well: a finger may have come down before the page was drawn, and its touchstart before the keeping began)
+  ['wheel', 'touchstart', 'touchmove', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, function () { lastInput = Date.now(); pin = null; }, { passive: true }); });
   // a reader who has moved the page while the content was still on its way is not taken anywhere when it comes
   var arrived = false, movedEarly = false;
   window.addEventListener('scroll', function () { if (!arrived && lastInput) movedEarly = true; }, { passive: true });
@@ -1315,8 +1327,8 @@
     $('domainMap').addEventListener('scroll', barEnds, { passive: true });
     window.addEventListener('resize', function () { fitHeroTop(); fitTimeline(); fitNav(); fitAbout(); fitLines(); });
     // Web fonts arrive after the first layout and change every measured width, so measure again each time a batch lands.
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
-    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(landed);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', landed);
     lightbox(); note();
   }
   start();
