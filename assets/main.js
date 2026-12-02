@@ -126,7 +126,13 @@
   // cropped (only a picture more than twice as tall as wide, or the other way round, is cut back to that, unless it
   // is marked `whole: true`). How the pictures are divided over lines, and how tall each line is, is worked out from
   // the width there is (layGallery); the shape of a picture is known once it has loaded.
-  var shapes = {}, GAP = 12;
+  var shapes = {}, GAP = 12, shapeSave = 0;
+  // The shapes learnt on an earlier visit are kept in the browser, so that a page opened again, or reloaded, is laid
+  // out right the first time. Each is still read again in the background, in case a picture has been replaced.
+  try {
+    (function (o) { Object.keys(o || {}).forEach(function (f) { if (o[f] > 0.05 && o[f] < 20) shapes[f] = +o[f]; }); })(JSON.parse(localStorage.getItem('shapes') || '{}'));
+  } catch (e) {}
+  function keepShapes() { clearTimeout(shapeSave); shapeSave = setTimeout(function () { try { localStorage.setItem('shapes', JSON.stringify(shapes)); } catch (e) {} }, 500); }
   function shapeFor(fig) {
     var im = fig.querySelector('img'), r = im ? shapes[im.getAttribute('src')] : 0;
     if (!r) return 4 / 3;
@@ -198,7 +204,7 @@
   function shapeKnown(file, r) {
     if (!(r > 0)) return;
     var fresh = shapes[file] !== r;
-    shapes[file] = r;
+    shapes[file] = r; if (fresh) keepShapes();
     [].forEach.call(document.querySelectorAll('.shot img, .cert img'), function (im) {
       if (im.getAttribute('src') !== file) return;
       var fig = im.closest('.shot'), cert = fig ? null : im.closest('.cert');
@@ -248,7 +254,7 @@
     if (!window.fetch || !window.AbortController || !window.Uint8Array) return;
     [].forEach.call(document.querySelectorAll('.shot img, .cert img'), function (im) {
       var file = im.getAttribute('src'), stop = new AbortController(), buf = new Uint8Array(0);
-      if (!file || shapes[file] || probing[file]) return;
+      if (!file || probing[file]) return;
       probing[file] = 1;
       fetch(file, { signal: stop.signal }).then(function (res) {
         if (!res.ok || !res.body || !res.body.getReader) { stop.abort(); return; }
@@ -969,7 +975,21 @@
   // than leaving the site: opening adds one step to the browser's history, and closing takes that step back.
   function lightbox() {
     var lb = $('lightbox'), img = lb.querySelector('img'), cap = lb.querySelector('figcaption'), x = lb.querySelector('.lb-close');
-    var shown = false, from = null, last = null, timer = 0, quiet = false, onStep = false, y0 = 0;
+    var shown = false, from = null, last = null, timer = 0, quiet = false, onStep = false, spotTop = 0, run = 0, home = '', boot = false, wide = 0, turned = 0;
+    // Where the picture's own thumbnail stands on the screen, kept up to date while the picture is open (pictures
+    // above may still be arriving): closing leaves the thumbnail exactly there. A phone turned on its side lays the
+    // whole page out again, and the thumbnail would be left thousands of pixels away; for a moment after a turn it is
+    // brought back instead to where it stood, as far as the new screen has room for that.
+    function mark(ev) {
+      var q, want;
+      if (!(shown && from && document.contains(from))) return;
+      if (ev && ev.type === 'resize' && window.innerWidth !== wide) { wide = window.innerWidth; turned = Date.now(); }
+      q = from.getBoundingClientRect();
+      if (Date.now() - turned > 1200) { spotTop = q.top; return; }
+      want = Math.max(72, Math.min(spotTop, window.innerHeight - q.height - 16));
+      if (Math.abs(q.top - want) > 1) jump(window.scrollY + q.top - want);
+      spotTop = from.getBoundingClientRect().top;
+    }
     function hold(on) {
       var root = document.documentElement, bar = window.innerWidth - root.clientWidth;
       root.style.overflow = on ? 'hidden' : '';
@@ -982,8 +1002,8 @@
       clearTimeout(timer);
       if (!shown) {
         if (last) last.classList.remove('quiet');
-        shown = true; from = last = b; y0 = window.scrollY; hold(true);
-        if (!stepped) { try { history.scrollRestoration = 'manual'; history.pushState({ lb: 1 }, ''); onStep = true; } catch (e) {} }
+        shown = true; from = last = b; spotTop = b.getBoundingClientRect().top; home = location.href; wide = window.innerWidth; turned = 0; hold(true);
+        if (!stepped) { try { history.scrollRestoration = 'manual'; history.pushState({ lb: 1, src: b.getAttribute('data-full') }, ''); onStep = true; } catch (e) {} }
       }
       img.src = b.getAttribute('data-full');
       cap.innerHTML = (t ? '<span class="cap-t">' + esc(t) + '</span>' : '') + (nt ? '<span class="cap-n">' + esc(nt) + '</span>' : '');
@@ -1004,21 +1024,42 @@
     function close() {
       if (!shown) return;
       var stepped = false; try { stepped = !!(history.state && history.state.lb); } catch (e) {}
-      hide();
+      mark(); hide();
       if (stepped) { try { history.back(); } catch (e) {} }
     }
     // The step back that closes a picture must leave the page where it is. With "#research" in the address a browser
-    // may take that step as a move to the section again, so for a moment any such move is undone.
+    // may take that step as a move to the section again, so for a moment any such move is undone: the thumbnail is
+    // held where it stood. That ends at once when the reader does anything, or takes another step through the history.
     function stay() {
-      var y = y0, t0 = Date.now(), n = 0;
+      var el = last, top = spotTop, t0 = Date.now(), n = 0, id = ++run;
       (function tick() {
-        if (shown) return;
-        if (lastInput <= t0 && ++n < 45) {
-          if (Math.abs(window.scrollY - y) > 1) jump(y);
+        var d;
+        if (shown || id !== run) return;
+        if (n === 1) { try { history.scrollRestoration = 'auto'; } catch (e) {} }     // the step is taken: this entry restores its place as any other again
+        if (lastInput <= t0 && ++n < 45 && el && document.contains(el)) {
+          d = el.getBoundingClientRect().top - top;
+          if (Math.abs(d) > 1) jump(window.scrollY + d);
           requestAnimationFrame(tick);
         } else { try { history.scrollRestoration = 'auto'; } catch (e) {} }
       })();
     }
+    // An address that was left with a picture open, and not by the one step back that closes it (two steps at once
+    // from the Back button's list, or Back twice before the page had drawn again), is still marked as one the browser
+    // must not move. When the reader comes to it again the page is put where it stood, and the mark is taken off.
+    function mend(only) {              // only: only the mark is to go (the step back made as the page loads; its place is kept elsewhere)
+      var el = last, t = null, id = '';
+      if (only) { /* nothing to move */ }
+      else if (location.href === home && el && document.contains(el)) jump(window.scrollY + el.getBoundingClientRect().top - spotTop);
+      else {
+        try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+        t = id && id !== 'hero' ? document.getElementById(id) : null;
+        if (t) follow(t, function () { return placeOf(t); }, true);
+      }
+      requestAnimationFrame(function () { requestAnimationFrame(function () { try { if (!shown) history.scrollRestoration = 'auto'; } catch (e) {} }); });
+    }
+    window.addEventListener('scroll', mark, { passive: true });
+    window.addEventListener('resize', mark);
+    if (window.ResizeObserver) { try { new ResizeObserver(mark).observe($('main')); } catch (e) {} }
     document.addEventListener('click', function (ev) {
       var b = ev.target.closest && ev.target.closest('.shot-btn');
       if (b) open(b, ev.detail > 0);
@@ -1026,11 +1067,21 @@
     // on the box itself: phones on iOS do not pass a tap on a plain area up to the document
     lb.addEventListener('click', function (ev) { if (ev.target === lb || (ev.target.closest && ev.target.closest('.lb-close'))) close(); });
     window.addEventListener('popstate', function (ev) {
-      var was = onStep; onStep = !!(ev.state && ev.state.lb);
-      if (!onStep) { hide(); if (was) stay(); return; }
+      var was = onStep, st = ev.state, b = null, sr = ''; onStep = !!(st && st.lb);
+      run++;                             // any step through the history ends the holding still that followed an earlier one
+      if (!onStep) {
+        hide();
+        try { sr = history.scrollRestoration; } catch (e) {}
+        if (was && location.href === home) stay();          // the one step back that closes a picture
+        else if (sr === 'manual') mend(boot);
+        boot = false;
+        return;
+      }
       if (shown) return;
-      y0 = window.scrollY;
-      if (last && document.contains(last)) open(last, true, true);       // Forward after a picture was closed shows it again
+      // Forward after a picture was closed shows it again; after a reload, or a visit elsewhere, the step names its picture
+      if (last && document.contains(last)) b = last;
+      else if (st.src) [].some.call(document.querySelectorAll('.shot-btn'), function (k) { if (k.getAttribute('data-full') === st.src) b = k; return !!b; });
+      if (b) open(b, true, true);
       else { try { history.back(); } catch (e) {} }                      // nothing to show: not a step to stop on
     });
     document.addEventListener('keydown', function (ev) {
@@ -1048,7 +1099,7 @@
     // leaves the page as the reader expects
     try {
       if (history.state && history.state.lb) {
-        history.back();
+        boot = true; history.back();
         setTimeout(function () { try { if (!shown) history.scrollRestoration = 'auto'; } catch (e) {} }, 1200);
       }
     } catch (e) {}
@@ -1070,23 +1121,39 @@
   function keep() {
     if (!pin) return;
     if (Date.now() - pin.at > 9000 || !document.contains(pin.el)) { pin = null; return; }
-    if (Date.now() - pin.at < 250 || Date.now() - lastScroll < 160) {            // an eased jump has yet to start, or is still on its way
+    // How far the target, or the end of the page, has moved of late: every move there and back is counted, not only
+    // what is left of them. Text that closes up as a font lands and pictures that then open it again can leave the
+    // page a long way off although the target is nearly where it was (the browser holds the page steady through one
+    // of the two and not the other, or stops it at the page's end). "Of late" is since the page was last looked at
+    // here, and the moment before that as well: the page may pass through a shape that is never seen here.
+    var y = spot(pin), h = document.documentElement.scrollHeight, now = Date.now(), d = Math.max(Math.abs(y - pin.y), Math.abs(h - pin.h)), gap;
+    pin.moves = pin.moves.filter(function (m) { return m[0] > Math.min(pin.seen, now - 800); });
+    if (d > 0.5) pin.moves.push([now, d]);
+    pin.y = y; pin.h = h;
+    // An eased jump (a link followed) has yet to start, or is still on its way: it is left to finish. A jump made at
+    // once (arriving at an address, a reload) is put right at once; the page moving then is the browser holding it
+    // steady, not the jump.
+    if (pin.eased && (Date.now() - pin.at < 250 || Date.now() - lastScroll < 160)) {
       clearTimeout(again); again = setTimeout(keep, 200);
       return;
     }
-    var y = spot(pin), gap = Math.abs(window.scrollY - y);
-    if (gap > Math.abs(y - pin.y) + 20) { pin = null; return; }      // further off than the target has moved: the reader's doing
+    gap = Math.abs(window.scrollY - y);
+    pin.seen = now;
+    // further off than all that moving accounts for: the reader's doing
+    if (gap > pin.moves.reduce(function (sum, m) { return sum + m[1]; }, 0) + 20) { pin = null; return; }
     if (gap > 20) jump(y);
-    pin.y = y;
   }
   function spot(p) { return Math.max(0, Math.min(p.place(), document.documentElement.scrollHeight - window.innerHeight)); }
   function follow(el, place, now) {
-    var p = pin = { el: el, place: place, at: Date.now() };
+    var p = pin = { el: el, place: place, at: Date.now(), eased: !now, moves: [], seen: Date.now(), h: document.documentElement.scrollHeight };
     p.y = spot(p);                 // where the browser's own move, or the one made here, is about to leave the page
     if (now) jump(p.y);
     [300, 800, 1500, 2500, 4000, 6000, 8500].forEach(function (ms) { setTimeout(function () { if (pin === p) keep(); }, ms); });
   }
   ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, function () { lastInput = Date.now(); pin = null; }, { passive: true }); });
+  // a reader who has moved the page while the content was still on its way is not taken anywhere when it comes
+  var arrived = false, movedEarly = false;
+  window.addEventListener('scroll', function () { if (!arrived && lastInput) movedEarly = true; }, { passive: true });
   if (window.ResizeObserver) { try { new ResizeObserver(function () { fitLines(); keep(); }).observe($('main')); } catch (e) {} }
   // Back or Forward to another address: the page goes where the browser takes it
   function unpin() { var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {} if (pin && pin.el.id !== id) pin = null; }
@@ -1109,10 +1176,14 @@
   window.addEventListener('pagehide', savePlace);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') savePlace(); });
   function arrive() {
-    var nav = null, saved = null, id = '', el;
+    var nav = null, saved = null, id = '', el, kind = '';
+    arrived = true;
+    if (movedEarly) return;
     try { nav = performance.getEntriesByType('navigation')[0]; } catch (e) {}
+    kind = nav ? nav.type : '';
+    if (!kind) { try { kind = ['navigate', 'reload', 'back_forward'][performance.navigation.type] || ''; } catch (e) {} }     // browsers from before 2021
     try { saved = JSON.parse(sessionStorage.getItem('place') || 'null'); } catch (e) {}
-    if (nav && (nav.type === 'reload' || nav.type === 'back_forward') && saved) {
+    if ((kind === 'reload' || kind === 'back_forward') && saved) {
       el = saved.id ? document.getElementById(String(saved.id)) : null;
       if (el && isFinite(saved.d)) follow(el, function () { return topOf(el) - saved.d; }, true);
       else if (saved.y > 0) jump(saved.y);
@@ -1133,10 +1204,13 @@
       if (!Array.isArray(d[k])) return;
       d[k] = d[k].filter(function (x) { return x && typeof x === 'object' && !Array.isArray(x); });
       d[k].forEach(function (x) {
+        var full = function (v) { return v != null && (typeof v !== 'string' || v.trim() !== ''); };
+        // a list written as one plain line is a list of one
+        ['points', 'details', 'images', 'tags', 'tags_ko', 'items', 'items_ko'].forEach(function (p) { if (typeof x[p] === 'string' || typeof x[p] === 'number') x[p] = [x[p]]; });
         ['points', 'details'].forEach(function (p) {
-          if (Array.isArray(x[p])) x[p] = x[p].filter(function (v) { return v != null && v !== ''; }).map(function (v) { return typeof v === 'object' ? v : { text: String(v) }; });
+          if (Array.isArray(x[p])) x[p] = x[p].filter(full).map(function (v) { return typeof v === 'object' ? v : { text: String(v) }; });
         });
-        ['images', 'documents', 'links', 'tags', 'tags_ko', 'items', 'items_ko'].forEach(function (p) { if (Array.isArray(x[p])) x[p] = x[p].filter(function (v) { return v != null && v !== ''; }); });
+        ['images', 'documents', 'links', 'tags', 'tags_ko', 'items', 'items_ko'].forEach(function (p) { if (Array.isArray(x[p])) x[p] = x[p].filter(full); });
         if (Array.isArray(x.images)) x.images = x.images.map(function (v) { return typeof v === 'object' ? v : { src: String(v) }; });
         ['category', 'kind'].forEach(function (p) { if (typeof x[p] === 'string' && window.I18N.en[(p === 'kind' ? 'pub_' : 'kind_') + x[p].trim().toLowerCase()]) x[p] = x[p].trim().toLowerCase(); });
       });
@@ -1173,6 +1247,7 @@
         return r.text();
       }).then(function (t) {
         if (!window.jsyaml) throw new Error('assets/js-yaml.min.js did not load. Please reload the page.');
+        if (!window.I18N) throw new Error('assets/i18n.js did not load. Please reload the page.');
         try { DATA[f] = tidy(window.jsyaml.load(t)); }
         catch (err) { throw new Error('content/' + f + '.yml — ' + (err.reason || err.message) + (err.mark ? ' (line ' + (err.mark.line + 1) + ')' : '')); }
         if (f === 'profile') structure = structureFile();

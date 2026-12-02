@@ -702,12 +702,24 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
 
 /* On paper everything is shown at once: nothing waits to be scrolled to, and the intro takes one page, not three. */
 @media print {
+  /* Paper is white whatever the screen's theme, so the light colours are put on: the dark theme's pale ink would vanish. */
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --bg: #f5f6f7; --surface: #ffffff; --ink: #0b0d10; --muted: #59606b; --faint: #8d949e;
+    --line: #e0e3e7; --line-strong: #c3c8cf; --accent: #86642f; --chain-a: #1d3c6a; --chain-m: #657187; --chain-b: #8c6933; --chain-hi: #ffffff;
+    --tile: #ffffff; --logo-l: block; --logo-d: none;
+    --glass: rgba(255, 255, 255, 0.56); --glass-edge: rgba(11, 13, 16, 0.07); --glass-hi: rgba(255, 255, 255, 0.95); --glass-shadow: none;
+    color-scheme: light;
+  }
   .rv, .blk, .bar, #fold, .hero-ctl, .hero-foot, .hero-text > * { opacity: 1 !important; transform: none !important; }
   .hero { height: auto !important; }
   .hero-sticky { position: static !important; }
   .bar { position: static !important; }
   .lightbox, .load-error, .hero-hint { display: none !important; }
   .blk i, .blk .aw, .msa-lane { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* grounds are not printed: the filled button keeps its words by taking the ink itself */
+  .btn.primary { background: none !important; color: var(--ink) !important; }
+  /* a last line was stretched to the edge for the width of the screen (main.js, fitLines), not of the paper */
+  .row .prose, .row .pts li { text-align-last: auto !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
