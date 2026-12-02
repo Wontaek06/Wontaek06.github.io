@@ -96,11 +96,14 @@
   function src(u) { u = String(u || ''); return /^(https?:|data:|mailto:)/.test(u) ? u : u.replace(/^\/+/, ''); }
   // Korean: a particle is not left to start a line by itself after a closing bracket ("…(LLPS)" / "에 …")
   function glue(s) { return String(s).replace(/([)\]」』”’])(?=[가-힣])/g, '$1\u2060'); }
+  // English, where the words are set flush at both sides: the last word of a paragraph is not left on a line by
+  // itself. Where the browser does not see to that (style.css, from 1040px), it takes the word before it along.
+  function tail(h) { return lang === 'en' ? h.replace(/(\S+) (\S+)$/, '<span class="tail">$1 $2</span>') : h; }
   function paras(s) { return String(s).trim().split(/\n+/).map(function (p) { return '<p>' + esc(glue(p)) + '</p>'; }).join(''); }
   // the paragraph of an entry: a line break in the text starts a new paragraph
-  function prose(s) { return String(s).trim().split(/\n+/).map(function (p) { return '<p class="prose">' + esc(glue(p)) + '</p>'; }).join(''); }
+  function prose(s) { return String(s).trim().split(/\n+/).map(function (p) { return '<p class="prose">' + tail(esc(glue(p.trim()))) + '</p>'; }).join(''); }
   function points(arr) {
-    var out = list(arr).map(function (pt) { var t = tx(pt, 'text').trim(); return t ? '<li>' + esc(glue(t)) + '</li>' : ''; }).join('');
+    var out = list(arr).map(function (pt) { var t = tx(pt, 'text').trim(); return t ? '<li>' + tail(esc(glue(t))) + '</li>' : ''; }).join('');
     return out ? '<ul class="pts">' + out + '</ul>' : '';
   }
 
@@ -799,10 +802,12 @@
   // with an IntersectionObserver: inside a frame served from another site (a preview, an embed) an observer's margins
   // are ignored, and the highlight then drifted away from what was on screen.
   var spyAt = null;
+  function drawn(el) { return !el.hidden && el.getClientRects().length > 0; }     // not hidden by the attribute, nor by a style
   function spy(again) {
     var line = window.innerHeight * 0.38, at = '';
+    // A section that is not drawn, or has no place in the menu (the puzzle at the foot), leaves the one before it lit.
     Array.prototype.forEach.call(document.querySelectorAll('main .sec'), function (s) {
-      if (!s.hidden && s.getBoundingClientRect().top <= line) at = s.id;
+      if (drawn(s) && s.getBoundingClientRect().top <= line && document.querySelector('.dm[data-sec="' + s.id + '"]')) at = s.id;
     });
     if (at === spyAt && !again) return;
     spyAt = at;
@@ -1141,13 +1146,16 @@
     pin.seen = now;
     // further off than all that moving accounts for: the reader's doing
     if (gap > pin.moves.reduce(function (sum, m) { return sum + m[1]; }, 0) + 20) { pin = null; return; }
-    if (gap > 20) jump(y);
+    // A small gap is let be, unless the page stands exactly where it was last seen here: then nobody has moved it,
+    // only the target has gone, and it is followed however little (a page stopped at its end that then grew longer).
+    if (gap > 20 || (gap > 1 && pin.sy === window.scrollY)) jump(y);
+    pin.sy = window.scrollY;
   }
   function spot(p) { return Math.max(0, Math.min(p.place(), document.documentElement.scrollHeight - window.innerHeight)); }
   function follow(el, place, now) {
     var p = pin = { el: el, place: place, at: Date.now(), eased: !now, moves: [], seen: Date.now(), h: document.documentElement.scrollHeight };
     p.y = spot(p);                 // where the browser's own move, or the one made here, is about to leave the page
-    if (now) jump(p.y);
+    if (now) { jump(p.y); p.sy = window.scrollY; }
     [300, 800, 1500, 2500, 4000, 6000, 8500].forEach(function (ms) { setTimeout(function () { if (pin === p) keep(); }, ms); });
   }
   ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, function () { lastInput = Date.now(); pin = null; }, { passive: true }); });
@@ -1169,7 +1177,7 @@
   function savePlace() {
     try {
       var c = document.querySelectorAll('#main .sec, #main .row[id], #contact'), at = null, i;
-      for (i = 0; i < c.length; i++) if (!c[i].hidden && c[i].id && c[i].getBoundingClientRect().top <= 96) at = c[i];
+      for (i = 0; i < c.length; i++) if (drawn(c[i]) && c[i].id && c[i].getBoundingClientRect().top <= 96) at = c[i];
       sessionStorage.setItem('place', JSON.stringify(at ? { id: at.id, d: Math.round(topOf(at) - window.scrollY) } : { y: Math.round(window.scrollY) }));
     } catch (e) {}
   }
@@ -1283,6 +1291,10 @@
       renderNote();
       document.body.classList.add('ready');
       arrive();
+      // Only now are links followed with an eased scroll (style.css, html.eased). Until here the browser's own move
+      // on a reload, back to where it remembers the page, was made at once: an eased one would still be on its way,
+      // on a page that was shorter, and would carry the page off again after the jump just made.
+      document.documentElement.classList.add('eased');
     }).catch(function (err) {
       // A typo in a content file should say where it is, not leave a blank page.
       var box = $('loadError'); box.hidden = false;

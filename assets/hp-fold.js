@@ -67,6 +67,9 @@
       kUp: '<span class="hp-ln"><span class="hp-nw">Press the</span> <span class="hp-nw">up arrow.</span></span>',
       kLeft: '<span class="hp-ln"><span class="hp-nw">Press the</span> <span class="hp-nw">left arrow.</span></span>',
       kUndo: '<span class="hp-ln"><span class="hp-nw">Backspace</span> <span class="hp-nw">takes it back.</span></span>',
+      // a chain run into a dead end before its last bead: the whole line says so, and how to get out
+      stuck: '<span class="hp-ln"><span class="hp-nw">Nowhere left to go.</span> <span class="hp-nw">Undo a few beads.</span></span>',
+      kStuck: '<span class="hp-ln"><span class="hp-nw">Nowhere left to go.</span> <span class="hp-nw">Backspace</span> <span class="hp-nw">takes beads back.</span></span>',
       // the counter names itself; where that leaves no room beside the lengths, the short form
       cnt: 'Contacts', of: function (b) { return '<i>of</i> ' + b; }, cntShort: 'H–H',
       model: 'HP model · Lau' + NB + '&' + NB + 'Dill,' + NB + '1989',
@@ -99,6 +102,8 @@
       kUp: '<span class="hp-ln"><span class="hp-nw">위쪽 방향키를</span> <span class="hp-nw">눌러 보세요.</span></span>',
       kLeft: '<span class="hp-ln"><span class="hp-nw">왼쪽 방향키를</span> <span class="hp-nw">눌러 보세요.</span></span>',
       kUndo: '<span class="hp-ln"><span class="hp-nw">Backspace 키로</span> <span class="hp-nw">되돌려 보세요.</span></span>',
+      stuck: '<span class="hp-ln"><span class="hp-nw">더 놓을 자리가 없어요.</span> <span class="hp-nw">몇 칸 되돌려 보세요.</span></span>',
+      kStuck: '<span class="hp-ln"><span class="hp-nw">더 놓을 자리가 없어요.</span> <span class="hp-nw">Backspace 키로</span> <span class="hp-nw">몇 칸 되돌려 보세요.</span></span>',
       cnt: '접촉', of: function (b) { return '/ <i>최대</i> ' + b; }, cntShort: '접촉',
       model: 'HP 모델 · Lau' + NB + '&' + NB + 'Dill,' + NB + '1989',
       about: '정사각 격자 한 자리에 잔기 하나씩, 같은 자리는 한 번만 씁니다. N은 사슬이 시작하는 <span class="hp-nw">N-말단,</span> C는 끝나는 <span class="hp-nw">C-말단입니다.</span> 사슬에서 이웃하지 않은 두 H가 격자에서 맞닿으면 <span class="hp-nw">H–H</span> 접촉 하나로 세고, 에너지는 <span class="hp-nw">E = −(접촉 수)</span>입니다. 접는 방법은 빠짐없이 셌고, 돌리거나 뒤집어 같아지는 것은 하나로 쳤습니다. 잔기 20개 사슬은 표준 벤치마크 서열입니다.',
@@ -225,10 +230,11 @@
     '.hp .hp-act.on:focus-visible { transition: none; }',          // reached by Tab during its fade-in: show it at once
     '.hp-ln { display: inline-block; }',
     '@media (hover: hover) { .hp-act:hover span + svg { transform: translateX(2px); } }',
-    '.hp.now .hp-verdict, .hp.now .hp-how, .hp.now .hp-act, .hp.now .hp-undo, .hp.now .hp-count > *, .hp.now .hp-lens button { transition: none !important; }',
+    '.hp.hp-now .hp-verdict, .hp.hp-now .hp-how, .hp.hp-now .hp-act, .hp.hp-now .hp-undo, .hp.hp-now .hp-count > *, .hp.hp-now .hp-lens button { transition: none !important; }',
     '.hp.swap .hp-board canvas, .hp.swap .hp-seq, .hp.swap .hp-count, .hp.swap .hp-foot { opacity: 0; transition: opacity 0.25s var(--ease-io); }',
     // the practice chain's finger: a soft disc in the ink colour, moved and faded frame by frame (never in the way of a touch)
-    '.hp-finger { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; opacity: 0; }',
+    // (out of the layout while it is not shown: an invisible box left where it was would still widen the page)
+    '.hp-finger { display: none; position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; opacity: 0; }',
     '.hp-finger::before, .hp-finger::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; box-sizing: border-box; }',
     '.hp-finger::before { background: var(--ink); opacity: 0.14; }',
     '.hp-finger::after { border: 1.5px solid var(--ink); opacity: 0.22; }',
@@ -236,6 +242,8 @@
     '.hp-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }',
     '@media (max-width: 359px) { .hp-lens { margin: 0 -9px; } .hp-lens button { padding: 10px 9px; } }',
     '@media (max-width: 379px) { .hp-tools { gap: 10px; margin-left: 9px; } .hp-act:not(.on) { right: 44px; } }',
+    // on paper the board is fitted to the text column (the screen's width in pixels means nothing there)
+    '@media print { .hp-board canvas { width: 100% !important; height: auto !important; margin: 0 !important; } .hp-finger { display: none !important; } }',
   ].join('\n');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -289,18 +297,23 @@
   // An odd number of lattice columns fills the text column, the outer ones exactly on its edges; always 7 rows.
   var ROWS = 7, MID = 3;
   var W = 0, wide = false, cols = 9, s = 40, R = 11, mH = 17, mV = 17, CW = 0, CH = 0, ox = 4;
-  var cw = 15, sh = 0, Z = 24, FR = 16;
+  var cw = 15, sh = 0, Z = 24, FR = 16, dprNow = 1;
   function size() {
     var w = elBoard.clientWidth;
     if (!w) return false;
     var nw = w >= 600, iv = Math.max(8, 2 * Math.round(w / (nw ? 54 : 44) / 2));
+    // a short screen (a phone on its side): more, closer columns, so that the board and the row under it fit below a
+    // site's top bar (about 160 px for both); the dots come no closer than about 28 px. Measured only with a new width,
+    // so a phone's toolbar coming and going does not change the board.
+    var vh = window.innerHeight || 0, sMax = Math.max(28, (vh - 160) / 6);
+    if (vh && w / iv > sMax) iv = 2 * Math.ceil(w / sMax / 2);
     W = w; wide = nw; cols = iv + 1; s = W / iv;
     R = Math.max(9.5, Math.min(15, 0.27 * s));
     mH = Math.ceil(R + 6); mV = mH;
     FR = Math.round(Math.max(18, Math.min(26, 0.5 * s)));     // about a fingertip, twice a bead
     elFinger.style.width = elFinger.style.height = 2 * FR + 'px'; elFinger.style.margin = (-FR) + 'px 0 0 ' + (-FR) + 'px';
     CW = W + 2 * mH; CH = 6 * s + 2 * mV;
-    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    var dpr = dprNow = Math.min(3, window.devicePixelRatio || 1);
     cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
     cv.style.width = CW + 'px'; cv.style.height = CH + 'px';
     cv.style.margin = (-mV) + 'px ' + (-mH) + 'px';
@@ -637,7 +650,7 @@
   var nowTimer = 0, actFrom = 0;
   function stateChanged(quick) {
     var c = C(), tx = T(), e = contactsOf(c.seq, c.path).length;
-    if (quick) { root.classList.add('now'); clearTimeout(nowTimer); nowTimer = setTimeout(function () { root.classList.remove('now'); }, 60); }
+    if (quick) { root.classList.add('hp-now'); clearTimeout(nowTimer); nowTimer = setTimeout(function () { root.classList.remove('hp-now'); }, 60); }
     root.setAttribute('data-s', c.state);
     var v = '', act = '', dim = false, last = cur === CHAINS.length - 1;
     if (c.state === 'solved') { v = tx.solved(c); act = last ? '' : 'next'; }
@@ -671,8 +684,11 @@
   }
   // the second sentence: how to move (by key on keyboard focus); on the practice chain, the move the finger shows
   var howHtml = '';
+  // a chain run into a dead end before its last bead (on the practice chain the finger's own line says what to do)
+  function stuck() { var c = C(); return c.state === 'draw' && pend < 0 && c.path.length < c.seq.length && !freeNbrs().length; }
   function howWant() {
     var tx = T(), m = guideMove(), k = howKeys;
+    if (!m && stuck()) return k ? tx.kStuck : tx.stuck;
     return tx.how + ' ' + (!m ? (k ? tx.keys : tx.drag) : m.kind === 'undo' ? (k ? tx.kUndo : tx.tUndo) : m.from === 1 ? (k ? tx.kUp : tx.tUp) : (k ? tx.kLeft : tx.tLeft));
   }
   function howText() { howHtml = howWant(); elHow.innerHTML = howHtml; }
@@ -681,8 +697,8 @@
   function howFit() {
     var tx = T(), keep = elHow.innerHTML, h = 0;
     elHow.style.minHeight = '';
-    ['drag', 'keys', 'tUp', 'tLeft', 'tUndo', 'kUp', 'kLeft', 'kUndo'].forEach(function (k) {
-      elHow.innerHTML = tx.how + ' ' + tx[k];
+    ['drag', 'keys', 'tUp', 'tLeft', 'tUndo', 'kUp', 'kLeft', 'kUndo'].map(function (k) { return tx.how + ' ' + tx[k]; }).concat([tx.stuck, tx.kStuck]).forEach(function (x) {
+      elHow.innerHTML = x;
       h = Math.max(h, elHow.getBoundingClientRect().height);
     });
     elHow.innerHTML = keep;
@@ -1007,7 +1023,7 @@
   // the two H touch. A bead put anywhere else: the finger presses the undo. The finger shows while the board is in view
   // and nothing is pressed, again and again with a pause between; it steps aside for a touch and comes back after it.
   // Under reduced motion or keyboard focus a pale bead marks the next move instead, with no finger.
-  var gd = null, gdTimer = 0, gdNext = '', inView = false, fingerOn = false;
+  var gd = null, gdTimer = 0, gdNext = '', inView = false, fingerOn = false, fingerPark = 0;
   var GD_DRAG = 2600, GD_DRAG_LOOP = 4300, GD_TAP = 1400, GD_TAP_LOOP = 3200;
   // the move the practice chain needs next, along its fold (or the mirror image); null when there is none to show
   function guideMove() {
@@ -1056,7 +1072,7 @@
   function fingerAt(x, y, k, al) {
     var rr = root.getBoundingClientRect();
     x -= rr.left + root.clientLeft; y -= rr.top + root.clientTop;
-    if (!fingerOn) { elFinger.style.transition = 'none'; fingerOn = true; }
+    if (!fingerOn) { clearTimeout(fingerPark); elFinger.style.display = 'block'; elFinger.style.transition = 'none'; fingerOn = true; }
     elFinger.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')';
     elFinger.style.opacity = Math.max(0, Math.min(1, al)).toFixed(3);
   }
@@ -1066,6 +1082,9 @@
     fingerOn = false;
     elFinger.style.transition = 'opacity 0.15s ease-out';
     elFinger.style.opacity = '0';
+    // faded, it leaves the layout (where it last was may be off a screen turned since)
+    clearTimeout(fingerPark);
+    fingerPark = setTimeout(function () { if (!fingerOn) { elFinger.style.display = ''; elFinger.style.transform = ''; } }, 200);
   }
   // the contact a move makes, drawn from the gap's middle outward as the bead arrives
   function guideContacts(m, B, pr, al, P) {
@@ -1206,6 +1225,7 @@
   var seen = {};
   cv.addEventListener('touchstart', function (ev) {
     lastType = 'touch';
+    penSeen(ev);
     var t0 = now(), down = {};
     Array.prototype.forEach.call(ev.touches, function (u) { down[u.identifier] = 1; });
     Object.keys(seen).forEach(function (id) { if (!down[id]) delete seen[id]; });
@@ -1274,9 +1294,33 @@
   cv.addEventListener('touchcancel', onEnd, { passive: false });
   cv.addEventListener('contextmenu', function (ev) { if (g || lastType === 'touch') ev.preventDefault(); });
 
-  // mouse
+  // mouse, and a pen that sends no touch events (a drawing tablet, a laptop's pen). A phone's or a tablet's stylus sends
+  // touch events too, and those then have it: a pen's press is held back until the pen moves or lifts, and a touch that
+  // starts at the same spot meanwhile (or just before) hands the pen to the touch handlers for good.
+  var penWait = null, penTouch = false, touchAt = { t: -1e9, x: 0, y: 0 };
+  function mouseLike(ev) { return ev.pointerType === 'mouse' || (ev.pointerType === 'pen' && !penTouch); }
+  function penSeen(ev) {
+    var u = ev.changedTouches[0];
+    if (!u) return;
+    touchAt = { t: now(), x: u.clientX, y: u.clientY };
+    if (penWait && Math.hypot(u.clientX - penWait.clientX, u.clientY - penWait.clientY) < 24) { penWait = null; penTouch = true; }
+  }
   cv.addEventListener('pointerdown', function (ev) {
-    if (ev.pointerType !== 'mouse' || ev.button !== 0 || g) return;
+    if (!mouseLike(ev) || ev.button !== 0 || g) return;
+    if (ev.pointerType === 'pen') {
+      if (now() - touchAt.t < 300 && Math.hypot(ev.clientX - touchAt.x, ev.clientY - touchAt.y) < 24) { penTouch = true; return; }
+      penWait = { pointerId: ev.pointerId, clientX: ev.clientX, clientY: ev.clientY };
+      return;
+    }
+    press(ev);
+  });
+  // the held-back press goes ahead where the pen came down, as it moves or lifts (unless a touch has taken the pen)
+  function penGo(ev) {
+    if (!penWait || ev.pointerId !== penWait.pointerId) return;
+    var d = penWait; penWait = null;
+    if (!penTouch && !g) press(d);
+  }
+  function press(ev) {
     lastType = 'mouse';
     var pt = local(ev), w = classify(pt);
     noteInput();
@@ -1289,9 +1333,10 @@
     try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
     cv.style.cursor = 'grabbing';
     kick();
-  });
+  }
   cv.addEventListener('pointermove', function (ev) {
-    if (ev.pointerType !== 'mouse') return;
+    penGo(ev);
+    if (!mouseLike(ev)) return;
     var pt = local(ev);
     if (!g) {
       var w = classify(pt);
@@ -1302,10 +1347,10 @@
     }
     if (g.type === 'mouse' && g.id === ev.pointerId) dragMove(pt);
   });
-  function mouseUp(ev) { if (ev.pointerType === 'mouse' && g && g.type === 'mouse' && g.id === ev.pointerId) release(); }
-  cv.addEventListener('pointerup', mouseUp);
-  cv.addEventListener('pointercancel', mouseUp);
-  cv.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse' && !g && hover) { hover = null; kick(); } });
+  function mouseUp(ev) { if (mouseLike(ev) && g && g.type === 'mouse' && g.id === ev.pointerId) release(); }
+  cv.addEventListener('pointerup', function (ev) { penGo(ev); mouseUp(ev); });
+  cv.addEventListener('pointercancel', function (ev) { if (penWait && ev.pointerId === penWait.pointerId) penWait = null; mouseUp(ev); });
+  cv.addEventListener('pointerleave', function (ev) { if (mouseLike(ev) && !g && hover) { hover = null; kick(); } });
 
   // keyboard: arrows place the next bead (toward the previous one: take one back), Backspace takes one back, Home starts over
   function boardKey(ev) {
@@ -1433,32 +1478,55 @@
   contactsOf(C().seq, C().path).forEach(function (k) { cborn[k[0] + '-' + k[1]] = 1; });
   texts();
   kick();
-  if ('IntersectionObserver' in window) {
-    if (!reduced) {
-      root.classList.add('rv');
-      var io = new IntersectionObserver(function (en) {
-        if (en[0].isIntersecting) { root.classList.add('in'); io.disconnect(); }
-      }, { threshold: 0.06 });
-      io.observe(root);
-    }
-    new IntersectionObserver(function (en) {
-      var v = en[0].intersectionRatio >= 0.6;
-      if (v === inView) return;
-      inView = v;
-      guideSync(v ? 900 : undefined);
-    }, { threshold: [0, 0.6] }).observe(cv);
-  } else inView = true;
-  guideSync(900);
+  var watch = typeof window.IntersectionObserver === 'function';
+  if (watch && !reduced) root.classList.add('rv');
+  // the puzzle comes into view (and its finger starts) once the page is there
+  function begin() {
+    if (section) section.style.visibility = '';
+    if (watch) {
+      // an observer may hand over more than one entry at a time (a reload that lands while the page is still short
+      // gives "out" and then "in"): the last one holds
+      if (!reduced) {
+        var io = new IntersectionObserver(function (en) {
+          if (en[en.length - 1].isIntersecting) { root.classList.add('in'); io.disconnect(); }
+        }, { threshold: 0.06 });
+        io.observe(root);
+      }
+      new IntersectionObserver(function (en) {
+        var v = en[en.length - 1].intersectionRatio >= 0.6;
+        if (v === inView) return;
+        inView = v;
+        guideSync(v ? 900 : undefined);
+      }, { threshold: [0, 0.6] }).observe(cv);
+    } else inView = true;
+    guideSync(900);
+  }
+  // On a page that fills itself in and says so (body.ready, or #loadError when that fails), the puzzle waits unseen,
+  // its place kept, until the page is there and in its language; if the page fails, the puzzle goes too.
+  var errBox = document.getElementById('loadError'), body = document.body;
+  if (!section || !errBox || !body || body.classList.contains('ready') || typeof window.MutationObserver !== 'function') begin();
+  else if (!errBox.hidden) section.style.display = 'none';
+  else {
+    section.style.visibility = 'hidden';
+    var wait = new MutationObserver(function () {
+      if (body.classList.contains('ready')) { wait.disconnect(); begin(); }
+      else if (!errBox.hidden) { wait.disconnect(); section.style.display = 'none'; section.style.visibility = ''; }
+    });
+    wait.observe(body, { attributes: true, attributeFilter: ['class'] });
+    wait.observe(errBox, { attributes: true, attributeFilter: ['hidden'] });
+  }
   // a width change ends a stroke first (its points were measured on the old lattice)
   function resized() { if (g) { endGesture(); rejudge(); } size(); kick(); }
   // ...and the counter is fitted again when the row or the lengths change width (a new width, or larger text)
   var lensW = 0, rowW = 0, elTop = q('.hp-top');
   function refit() { var a = elLens.offsetWidth, b = elTop.clientWidth; if (a !== lensW || b !== rowW) { lensW = a; rowW = b; fitCount(); howFit(); } }
-  if ('ResizeObserver' in window) {
+  if (typeof window.ResizeObserver === 'function') {
     var ro = new ResizeObserver(function () { var w = elBoard.clientWidth; if (w && Math.abs(w - W) > 0.5) resized(); refit(); });
     ro.observe(elBoard); ro.observe(elLens);
   } else window.addEventListener('resize', function () { resized(); refit(); });
-  new MutationObserver(function (list) {
+  // a browser zoom changes the pixel density, though not always the board's width: drawn again for it
+  window.addEventListener('resize', function () { if (W && Math.min(3, window.devicePixelRatio || 1) !== dprNow) resized(); });
+  if (typeof window.MutationObserver === 'function') new MutationObserver(function (list) {
     list.forEach(function (m) {
       if (m.attributeName === 'lang') texts();
       if (m.attributeName === 'data-theme') { readColors(); kick(); }
@@ -1466,5 +1534,29 @@
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'data-theme'] });
   var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { readColors(); kick(); });
+  // On paper the page puts on its print colours (light, whatever the screen's theme) and no frame is drawn, so the board
+  // is drawn there and then: before printing with the colours its style sheets give for print (the page's own values
+  // still hold at that point), and again once the print colours are on; the screen's come back after.
+  function printColors() {
+    var out = null;
+    function scan(list, inPrint) {
+      Array.prototype.forEach.call(list || [], function (r) {
+        if (r.cssRules && r.media) { scan(r.cssRules, inPrint || /(^|,)\s*(only\s+)?print\b/i.test(r.media.mediaText)); return; }
+        if (!inPrint || !r.style || !/:root/.test(r.selectorText || '')) return;
+        ['bg', 'ink', 'muted', 'faint', 'line-strong', 'accent'].forEach(function (k) { var v = r.style.getPropertyValue('--' + k).trim(); if (v) { out = out || {}; out[k] = v; } });
+      });
+    }
+    Array.prototype.forEach.call(document.styleSheets || [], function (sh) { try { scan(sh.cssRules, false); } catch (e) {} });   // (another site's sheet cannot be read)
+    return out;
+  }
+  window.addEventListener('beforeprint', function () {
+    var p = printColors();
+    readColors();
+    if (p) Object.keys(p).forEach(function (k) { K[k] = p[k]; });
+    draw(now());
+  });
+  window.addEventListener('afterprint', function () { readColors(); kick(); });
+  var mp = window.matchMedia && window.matchMedia('print');
+  if (mp && mp.addEventListener) mp.addEventListener('change', function () { readColors(); if (mp.matches) draw(now()); else kick(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitCount(); howFit(); kick(); });
 })();
