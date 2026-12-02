@@ -98,7 +98,7 @@
   function glue(s) { return String(s).replace(/([)\]」』”’])(?=[가-힣])/g, '$1\u2060'); }
   // English, where the words are set flush at both sides: the last word of a paragraph is not left on a line by
   // itself. Where the browser does not see to that (style.css, from 1040px), it takes the word before it along.
-  function tail(h) { return lang === 'en' ? h.replace(/(\S+) (\S+)$/, '<span class="tail">$1 $2</span>') : h; }
+  function tail(h) { return lang === 'en' ? h.replace(/(\S{1,24}) (\S{1,24})$/, '<span class="tail">$1 $2</span>') : h; }     // not two very long words: they could not share a line
   function paras(s) { return String(s).trim().split(/\n+/).map(function (p) { return '<p>' + esc(glue(p)) + '</p>'; }).join(''); }
   // the paragraph of an entry: a line break in the text starts a new paragraph
   function prose(s) { return String(s).trim().split(/\n+/).map(function (p) { return '<p class="prose">' + tail(esc(glue(p.trim()))) + '</p>'; }).join(''); }
@@ -1131,7 +1131,7 @@
     // page a long way off although the target is nearly where it was (the browser holds the page steady through one
     // of the two and not the other, or stops it at the page's end). "Of late" is since the page was last looked at
     // here, and the moment before that as well: the page may pass through a shape that is never seen here.
-    var y = spot(pin), h = document.documentElement.scrollHeight, now = Date.now(), d = Math.max(Math.abs(y - pin.y), Math.abs(h - pin.h)), gap;
+    var y = spot(pin), h = document.documentElement.scrollHeight, now = Date.now(), d = Math.max(Math.abs(y - pin.y), Math.abs(h - pin.h)), gap, ended;
     pin.moves = pin.moves.filter(function (m) { return m[0] > Math.min(pin.seen, now - 800); });
     if (d > 0.5) pin.moves.push([now, d]);
     pin.y = y; pin.h = h;
@@ -1144,18 +1144,19 @@
     }
     gap = Math.abs(window.scrollY - y);
     pin.seen = now;
+    // Near the end of the page and a little short of the target: the page was stopped by its end while it was shorter
+    // for a moment (a font landing, the puzzle measuring itself), often between two looks from here, so that no move
+    // above accounts for it. It is put right however little or much it is short.
+    ended = y - window.scrollY > 1 && y - window.scrollY <= 200 && y >= h - window.innerHeight - 200;
     // further off than all that moving accounts for: the reader's doing
-    if (gap > pin.moves.reduce(function (sum, m) { return sum + m[1]; }, 0) + 20) { pin = null; return; }
-    // A small gap is let be, unless the page stands exactly where it was last seen here: then nobody has moved it,
-    // only the target has gone, and it is followed however little (a page stopped at its end that then grew longer).
-    if (gap > 20 || (gap > 1 && pin.sy === window.scrollY)) jump(y);
-    pin.sy = window.scrollY;
+    if (!ended && gap > pin.moves.reduce(function (sum, m) { return sum + m[1]; }, 0) + 20) { pin = null; return; }
+    if (gap > 20 || ended) jump(y);
   }
   function spot(p) { return Math.max(0, Math.min(p.place(), document.documentElement.scrollHeight - window.innerHeight)); }
   function follow(el, place, now) {
     var p = pin = { el: el, place: place, at: Date.now(), eased: !now, moves: [], seen: Date.now(), h: document.documentElement.scrollHeight };
     p.y = spot(p);                 // where the browser's own move, or the one made here, is about to leave the page
-    if (now) { jump(p.y); p.sy = window.scrollY; }
+    if (now) jump(p.y);
     [300, 800, 1500, 2500, 4000, 6000, 8500].forEach(function (ms) { setTimeout(function () { if (pin === p) keep(); }, ms); });
   }
   ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, function () { lastInput = Date.now(); pin = null; }, { passive: true }); });
