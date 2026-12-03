@@ -1,4 +1,4 @@
-// A two-letter protein: fold an HP chain by hand on a square lattice.
+// A folding mini-game: fold an HP chain by hand on a square lattice.
 //
 // The HP model (Lau & Dill, Macromolecules 22, 3986, 1989): each residue is H (hydrophobic) or P (polar) and sits on a
 // point of a square lattice; chain neighbours sit on neighbouring points and no point is used twice. Two H on
@@ -21,9 +21,8 @@
   // opt: every optimal fold as moves from residue 1 with the first move to the right (U is up on screen; the mirror
   // image swaps U and D). total: all folds of that length, rotations and reflections counted once.
   var CHAINS = [
-    // a first chain to learn on: one fold brings its two H together
-    { seq: 'HPPH', best: 1, total: 5, opt: ['RUL'] },
-    { seq: 'HPHPPH', best: 2, total: 36, opt: ['RUULD'] },
+    // the tutorial: the finger leads it to its one best fold, bead by bead, wrapping two H round the first
+    { seq: 'HPPHPH', best: 2, total: 36, opt: ['RULLD'] },
     { seq: 'HPPHPHPH', best: 3, total: 272, opt: ['RULLDDR'] },
     { seq: 'HPPHPPHPPH', best: 4, total: 2034, opt: ['RULULDLDR'] },
     { seq: 'HPPHPHPPHHPHH', best: 6, total: 40617, opt: ['RULULULDDDRU'] },
@@ -31,6 +30,7 @@
     // the benchmark reads the same backwards: its two optimal folds are one shape traced from either end
     { seq: 'HPHPPHHPHPPHPHHPPHPH', best: 9, total: 41889578, opt: ['RUULDLULULDDRDLDRRU', 'RUULDLULLDRDRDLDRRU'] },
   ];
+  var TUT = 0;
   var MV = { R: [1, 0], L: [-1, 0], U: [0, -1], D: [0, 1] };
   function walk(moves, flip) {
     var out = [[0, 0]], x = 0, y = 0;
@@ -47,25 +47,31 @@
   });
 
   // ───────── text ─────────
-  function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
-  // English spells out a number under ten
-  function word(n) { return n < 10 ? ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] : num(n); }
-  var NB = ' ';
+  // a line of phrases: it wraps between them, never inside one
+  function ln() { return '<span class="hp-ln">' + Array.prototype.map.call(arguments, function (x) { return '<span class="hp-nw">' + x + '</span>'; }).join(' ') + '</span>'; }
+  var NB = ' ', HH = '<span class="hp-nw">H–H</span>';
   var TEXT = {
     en: {
-      title: 'A <span class="hp-nw">two-letter</span> protein',
+      title: '<span class="hp-nw">Up for a round</span> <span class="hp-nw">of folding?</span>',
       // the rule, then what counts: each line wraps between its two phrases, never inside one
       note: '<span class="hp-nw">Hydrophobic (H) in,</span> <span class="hp-nw">polar (P) out.</span> <span class="hp-goal"><span class="hp-nw">The more H–H contacts,</span> <span class="hp-nw">the more stable the fold.</span></span>',
       // the line under the board while a chain is drawn: how to read the beads, then how to move (by key on keyboard focus)
       how: '<span class="hp-ln"><span class="hp-nw">Filled beads are H,</span> <span class="hp-nw">hollow ones P.</span></span>',
       drag: '<span class="hp-ln"><span class="hp-nw">Drag from the last bead,</span> <span class="hp-nw">dot to dot.</span></span>',
       keys: '<span class="hp-ln"><span class="hp-nw">Arrow keys add</span> <span class="hp-nw">one bead at a time.</span></span>',
-      // the practice chain: the move the finger shows (by key on keyboard focus), or the way back from a bead put elsewhere
-      tUp: '<span class="hp-ln"><span class="hp-nw">Drag the last bead</span> <span class="hp-nw">up one dot.</span></span>',
-      tLeft: '<span class="hp-ln"><span class="hp-nw">Now one dot</span> <span class="hp-nw">to the left.</span></span>',
+      // the tutorial, move by move (i): what to do, by drag or by key (k, on keyboard focus), and what it does; d is the
+      // way the bead goes
+      tut: function (i, d, k) {
+        var w = { U: 'up', D: 'down', L: 'left', R: 'right' }[d];
+        return [
+          k ? ln('Press the', w + ' arrow.') : ln('Drag the last bead', w + ' one dot.'),
+          k ? ln('Press the ' + w + ' arrow', 'and the two H touch.') : ln('Drag it ' + w, 'and the two H touch.'),
+          ln('That makes one', 'H–H contact.') + ' ' + (k ? ln('Keep P outside:', 'the ' + w + ' arrow again.') : ln('Keep P outside:', w + ' once more.')),
+          k ? ln('Press the ' + w + ' arrow', 'and the last H', 'touches the first.') : ln('Drag it ' + w, 'and the last H', 'touches the first.'),
+        ][i];
+      },
+      // the way back from a bead put anywhere else
       tUndo: '<span class="hp-ln"><span class="hp-nw">Press undo</span> <span class="hp-nw">and try again.</span></span>',
-      kUp: '<span class="hp-ln"><span class="hp-nw">Press the</span> <span class="hp-nw">up arrow.</span></span>',
-      kLeft: '<span class="hp-ln"><span class="hp-nw">Press the</span> <span class="hp-nw">left arrow.</span></span>',
       kUndo: '<span class="hp-ln"><span class="hp-nw">Backspace</span> <span class="hp-nw">takes it back.</span></span>',
       // a chain run into a dead end before its last bead: the whole line says so, and how to get out
       stuck: '<span class="hp-ln"><span class="hp-nw">Nowhere left to go.</span> <span class="hp-nw">Undo a few beads.</span></span>',
@@ -73,14 +79,15 @@
       // the counter names itself; where that leaves no room beside the lengths, the short form
       cnt: 'Contacts', of: function (b) { return '<i>of</i> ' + b; }, cntShort: 'H–H',
       model: 'HP model · Lau' + NB + '&' + NB + 'Dill,' + NB + '1989',
-      about: 'Square lattice, one residue per site, no site used twice. N marks where the chain starts (its <span class="hp-nw">N-terminus</span>), C where it ends (its <span class="hp-nw">C-terminus</span>). Two H on neighboring sites that are not neighbors in the chain make one <span class="hp-nw">H–H</span> contact; <span class="hp-nw">E = −(contacts)</span>. Every fold was enumerated; rotations and reflections count once. The 20-residue chain is a standard benchmark.',
-      // two sentences: on a narrow screen the line breaks between them, never inside the second
-      solved: function (c) { return c === CHAINS[0] ? ['Two H touching:', 'one contact.'] : c.opt.length > 1 ? ['Two folds in ' + num(c.total) + '.', 'The sequence is a palindrome.'] : 'One fold in ' + word(c.total) + '.'; },
-      short: function (d) { return ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][d] + ' short.'; },
-      shown: function (c) { return 'The best fold: ' + c.best + NB + (c.best === 1 ? 'contact.' : 'contacts.'); },
+      about: 'Square lattice, one residue per site, no site used twice. N marks where the chain starts (its <span class="hp-nw">N-terminus</span>), C where it ends (its <span class="hp-nw">C-terminus</span>). Two H on neighboring sites that are not neighbors in the chain make one <span class="hp-nw">H–H</span> contact; <span class="hp-nw">E = −(contacts)</span>. Every fold of each chain was enumerated to find its maximum. The 20-residue chain is a standard benchmark.',
+      // a verdict says why: the most H–H contacts are the most stable fold (E = −contacts), the same on every chain. Short
+      // enough for the row beside the buttons on a narrow phone; where it must break, it breaks between its phrases
+      solved: function () { return ['Most ' + HH + ' contacts,', 'so the most stable fold.']; },
+      short: function (d) { return ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][d] + ' ' + HH + ' ' + (d === 1 ? 'contact' : 'contacts') + ' short.'; },
+      shown: function (c) { return ['The most stable fold', 'has ' + c.best + NB + HH + (c.best === 1 ? ' contact.' : ' contacts.')]; },
       reveal: 'Show the best fold', next: 'Next', undo: 'Undo',
       lengths: 'Chain length',
-      len: function (c, s) { return 'Chain of ' + c.seq.length + ' beads' + (s ? ', solved' : ''); },
+      len: function (c, s) { return (c === CHAINS[TUT] ? 'Tutorial, chain of ' : 'Chain of ') + c.seq.length + ' beads' + (s ? ', solved' : ''); },
       board: 'Square lattice. Arrow keys place the next bead; Backspace takes one back; Home starts over.',
       desc: function (c) { return 'Sequence ' + c.seq.split('').join(' ') + ', ' + c.seq.length + ' beads. Fold it so the H beads touch: ' + c.best + (c.best === 1 ? ' contact' : ' contacts') + ' at best.'; },
       placed: function (r, n, L) { return r + ', ' + n + ' of ' + L + '.'; },
@@ -91,35 +98,40 @@
       contact: function (e, b) { return 'Contact. ' + e + ' of ' + b + '.'; },
     },
     ko: {
-      title: '두 글자 단백질',
+      title: '<span class="hp-nw">단백질 접기 한 판</span> <span class="hp-nw">하실래요?</span>',
       note: '<span class="hp-nw">소수성(H)은 안으로,</span> <span class="hp-nw">극성(P)은 밖으로.</span> <span class="hp-goal"><span class="hp-nw">H끼리 많이 맞닿을수록</span> <span class="hp-nw">구조가 안정해져요.</span></span>',
       how: '<span class="hp-ln"><span class="hp-nw">속이 찬 구슬은 H,</span> <span class="hp-nw">빈 구슬은 P.</span></span>',
       drag: '<span class="hp-ln"><span class="hp-nw">맨 끝 구슬을 끌어</span> <span class="hp-nw">점을 따라 이어 보세요.</span></span>',
       keys: '<span class="hp-ln"><span class="hp-nw">방향키로 한 칸씩</span> <span class="hp-nw">이어 보세요.</span></span>',
-      tUp: '<span class="hp-ln"><span class="hp-nw">맨 끝 구슬을</span> <span class="hp-nw">위로 끌어 보세요.</span></span>',
-      tLeft: '<span class="hp-ln"><span class="hp-nw">이번엔 왼쪽으로</span> <span class="hp-nw">끌어 보세요.</span></span>',
+      tut: function (i, d, k) {
+        var w = { U: '위로', D: '아래로', L: '왼쪽으로', R: '오른쪽으로' }[d], kw = { U: '위쪽', D: '아래쪽', L: '왼쪽', R: '오른쪽' }[d] + ' 방향키를';
+        return [
+          k ? ln(kw, '눌러 보세요.') : ln('맨 끝 구슬을', w + ' 끌어 보세요.'),
+          k ? ln(kw + ' 누르면', '소수성 H 둘이 맞닿아요.') : ln(w + ' 끌면', '소수성 H 둘이 맞닿아요.'),
+          ln('소수성 접촉이', '하나 생겼어요.') + ' ' + (k ? ln('P는 바깥쪽에 두고', kw + ' 한 번 더.') : ln('P는 바깥쪽에 두고', w + ' 한 칸 더.')),
+          k ? ln(kw + ' 누르면', '마지막 H도 첫 H와 맞닿아요.') : ln(w + ' 끌면', '마지막 H도 첫 H와 맞닿아요.'),
+        ][i];
+      },
       tUndo: '<span class="hp-ln"><span class="hp-nw">되돌리기를 눌러</span> <span class="hp-nw">다시 해 보세요.</span></span>',
-      kUp: '<span class="hp-ln"><span class="hp-nw">위쪽 방향키를</span> <span class="hp-nw">눌러 보세요.</span></span>',
-      kLeft: '<span class="hp-ln"><span class="hp-nw">왼쪽 방향키를</span> <span class="hp-nw">눌러 보세요.</span></span>',
       kUndo: '<span class="hp-ln"><span class="hp-nw">Backspace 키로</span> <span class="hp-nw">되돌려 보세요.</span></span>',
       stuck: '<span class="hp-ln"><span class="hp-nw">더 놓을 자리가 없어요.</span> <span class="hp-nw">몇 칸 되돌려 보세요.</span></span>',
       kStuck: '<span class="hp-ln"><span class="hp-nw">더 놓을 자리가 없어요.</span> <span class="hp-nw">Backspace 키로</span> <span class="hp-nw">몇 칸 되돌려 보세요.</span></span>',
       cnt: '접촉', of: function (b) { return '/ <i>최대</i> ' + b; }, cntShort: '접촉',
       model: 'HP 모델 · Lau' + NB + '&' + NB + 'Dill,' + NB + '1989',
-      about: '정사각 격자 한 자리에 잔기 하나씩, 같은 자리는 한 번만 씁니다. N은 사슬이 시작하는 <span class="hp-nw">N-말단,</span> C는 끝나는 <span class="hp-nw">C-말단입니다.</span> 사슬에서 이웃하지 않은 두 H가 격자에서 맞닿으면 <span class="hp-nw">H–H</span> 접촉 하나로 세고, 에너지는 <span class="hp-nw">E = −(접촉 수)</span>입니다. 접는 방법은 빠짐없이 셌고, 돌리거나 뒤집어 같아지는 것은 하나로 쳤습니다. 잔기 20개 사슬은 표준 벤치마크 서열입니다.',
-      solved: function (c) { return c === CHAINS[0] ? ['H끼리 맞닿으면', '접촉 하나예요.'] : c.opt.length > 1 ? [num(c.total) + '가지 중 단 두 가지.', '거꾸로 읽어도 같은 서열이거든요.'] : num(c.total) + '가지 중 단 하나.'; },
-      short: function (d) { return ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'][d] + ' 모자라요.'; },
-      shown: function (c) { return '최적 구조: 접촉' + NB + c.best + '개.'; },
+      about: '잔기는 정사각 격자의 점에 하나씩 놓이고, 두 잔기가 한 점에 겹칠 수는 없습니다. N은 사슬이 시작하는 <span class="hp-nw">N-말단,</span> C는 끝나는 <span class="hp-nw">C-말단입니다.</span> 사슬에서 이웃하지 않은 두 H가 격자에서 맞닿으면 소수성 접촉 하나로 세고, 에너지는 <span class="hp-nw">E = −(접촉 수)</span>입니다. 사슬마다 최대 접촉 수는 가능한 구조를 빠짐없이 따져 구했습니다. 잔기 20개 사슬은 표준 벤치마크 서열입니다.',
+      solved: function () { return ['소수성 접촉이 최대라서', '가장 안정적인 구조예요.']; },
+      short: function (d) { return ['소수성 접촉이', d + '개 모자라요.']; },
+      shown: function (c) { return ['가장 안정적인 구조는', '소수성 접촉이' + NB + c.best + '개예요.']; },
       reveal: '최적 구조 보기', next: '다음', undo: '되돌리기',
       lengths: '사슬 길이',
-      len: function (c, s) { return '구슬 ' + c.seq.length + '개 사슬' + (s ? ', 최적 구조 찾음' : ''); },
+      len: function (c, s) { return (c === CHAINS[TUT] ? '따라 하기, ' : '') + '구슬 ' + c.seq.length + '개 사슬' + (s ? ', 최적 구조 찾음' : ''); },
       board: '정사각 격자. 방향키로 다음 구슬을 놓고, Backspace 키로 하나씩 되돌리고, Home 키로 처음부터 다시 시작해요.',
       desc: function (c) { return '서열 ' + c.seq.split('').join(' ') + ', 구슬 ' + c.seq.length + '개. H끼리 맞닿게 접어 보세요. 접촉은 최대 ' + c.best + '개예요.'; },
       placed: function (r, n, L) { return r + ', ' + L + '개 중 ' + n + '번째.'; },
       back: function (n, L) { return L + '개 중 ' + n + '번째까지.'; },
       left: function (e, b) { return '접촉 ' + b + '개 중 ' + e + '개.'; },
       blocked: '놓을 수 없어요.',
-      count: function (e, b) { return 'H–H 접촉 ' + b + '개 중 ' + e + '개'; },
+      count: function (e, b) { return '소수성 접촉 ' + b + '개 중 ' + e + '개'; },
       contact: function (e, b) { return '접촉 ' + b + '개 중 ' + e + '개.'; },
     },
   };
@@ -151,6 +163,8 @@
     '.hp-refs a:focus-visible { outline-offset: 1px; }',
     '.hp-refs a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }',
     '.hp { position: relative; border-top: 1px solid var(--ink); }',
+    // not risen: seen at the start it only fades in where it stands (see begin())
+    '.hp.rv.still { transform: none; transition-property: opacity; }',
     // lengths and counter
     // centred, not baseline: on a phone that scales its fonts the text stays in the middle of the row
     // with very large text the counter moves under the lengths instead of running into them
@@ -170,7 +184,7 @@
     '.hp-lens button span { position: relative; }',
     '.hp-lens button[aria-pressed="true"] span::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 1px; background: currentColor; }',
     '.hp-count { display: flex; align-items: baseline; gap: 7px; font-family: var(--mono); font-feature-settings: "ss04", "tnum"; white-space: nowrap; transition: opacity 0.45s var(--ease); }',
-    '.hp-count > * { font-style: normal; transition: color 0.3s var(--ease-io); }',
+    '.hp-count > *, .hp-count i { font-style: normal; transition: color 0.3s var(--ease-io); }',
     '.hp-count i { font-size: 11px; font-style: normal; letter-spacing: 0.02em; color: var(--faint); }',
     '.hp-count b { font-size: 13px; font-weight: 500; color: var(--ink); }',
     '.hp-count span { font-size: 13px; color: var(--faint); }',
@@ -230,9 +244,9 @@
     '.hp .hp-act.on:focus-visible { transition: none; }',          // reached by Tab during its fade-in: show it at once
     '.hp-ln { display: inline-block; }',
     '@media (hover: hover) { .hp-act:hover span + svg { transform: translateX(2px); } }',
-    '.hp.hp-now .hp-verdict, .hp.hp-now .hp-how, .hp.hp-now .hp-act, .hp.hp-now .hp-undo, .hp.hp-now .hp-count > *, .hp.hp-now .hp-lens button { transition: none !important; }',
+    '.hp.hp-now .hp-verdict, .hp.hp-now .hp-how, .hp.hp-now .hp-act, .hp.hp-now .hp-undo, .hp.hp-now .hp-count > *, .hp.hp-now .hp-count i, .hp.hp-now .hp-lens button { transition: none !important; }',
     '.hp.swap .hp-board canvas, .hp.swap .hp-seq, .hp.swap .hp-count, .hp.swap .hp-foot { opacity: 0; transition: opacity 0.25s var(--ease-io); }',
-    // the practice chain's finger: a soft disc in the ink colour, moved and faded frame by frame (never in the way of a touch)
+    // the tutorial's finger: a soft disc in the ink colour, moved and faded frame by frame (never in the way of a touch)
     // (out of the layout while it is not shown: an invisible box left where it was would still widen the page)
     '.hp-finger { display: none; position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; opacity: 0; }',
     '.hp-finger::before, .hp-finger::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; box-sizing: border-box; }',
@@ -277,12 +291,13 @@
   // ───────── saved state: only the lengths solved, the length of the chain left open, and whether a bead was ever placed ─────────
   var KEY = 'hp-fold';
   var saved = (function () { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } })();
-  (Array.isArray(saved.solved) ? saved.solved : []).forEach(function (len) { CHAINS.forEach(function (c) { if (c.seq.length === len) c.solved = true; }); });
+  // a save from before the tutorial (no v) counted the removed six-bead chain, HPHPPH, as 6: that is not the tutorial
+  (Array.isArray(saved.solved) ? saved.solved : []).forEach(function (len) { CHAINS.forEach(function (c, i) { if (c.seq.length === len && (i !== TUT || saved.v >= 2)) c.solved = true; }); });
   var cur = Math.max(0, CHAINS.map(function (c) { return c.seq.length; }).indexOf(saved.last));   // anything else: the first chain
   var pend = -1;   // a chain chosen while the board fades out
   var everPlaced = !!saved.placed;
   function persist() {
-    var o = { solved: CHAINS.filter(function (c) { return c.solved; }).map(function (c) { return c.seq.length; }), last: CHAINS[pend >= 0 ? pend : cur].seq.length, placed: everPlaced };
+    var o = { v: 2, solved: CHAINS.filter(function (c) { return c.solved; }).map(function (c) { return c.seq.length; }), last: CHAINS[pend >= 0 ? pend : cur].seq.length, placed: everPlaced };
     try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
   }
   function C() { return CHAINS[cur]; }
@@ -572,14 +587,20 @@
     if (e == null) e = contactsOf(c.seq, c.path).length;
     elCount.children[0].textContent = compact ? tx.cntShort : tx.cnt;
     elCount.children[1].textContent = e;
-    elCount.children[2].innerHTML = compact ? '/ ' + c.best : tx.of(c.best);
+    // written only when it changes: a new "of" would take the solved colour at once instead of fading with the rest
+    var sp = elCount.children[2], w = compact ? '/ ' + c.best : tx.of(c.best);
+    if (sp.innerHTML !== w) sp.innerHTML = w;
     elCount.setAttribute('aria-label', tx.count(e, c.best));
   }
-  // the full counter, unless it would come within 20 px of the last length or drop under the lengths (narrow screen, large text)
+  // the full counter, unless it would come within 20 px of the last length or drop under the lengths (narrow screen,
+  // large text). It is tried in a row held at its height, so the page never changes length while it is measured.
   function fitCount() {
+    var top = elCount.parentNode, h = top.getBoundingClientRect().height;
+    if (h) top.style.height = h + 'px';
     compact = false; counter();
     var a = elLens.lastElementChild.firstChild.getBoundingClientRect(), b = elCount.getBoundingClientRect();
     if (a.width && (b.left - a.right < 20 || b.top > a.bottom)) { compact = true; counter(); }
+    top.style.height = '';
   }
   function buildSeq() {
     var c = C();
@@ -647,6 +668,10 @@
     setTimeout(function () { el.style.strokeDasharray = ''; el.style.strokeDashoffset = ''; }, 420);
   }
 
+  // a verdict comes as phrases: where it has to, it breaks between them (inside one only when a phrase alone is too wide);
+  // the button beside it says Next or offers the best fold
+  function verdictHtml(v) { return [].concat(v).map(function (x) { return '<span class="hp-ln">' + x + '</span>'; }).join(' '); }
+  function actHtml(act, tx) { return act === 'next' ? '<span>' + tx.next + '</span>' + ARROW : act === 'reveal' ? '<span>' + tx.reveal + '</span>' : ''; }
   var nowTimer = 0, actFrom = 0;
   function stateChanged(quick) {
     var c = C(), tx = T(), e = contactsOf(c.seq, c.path).length;
@@ -656,13 +681,12 @@
     if (c.state === 'solved') { v = tx.solved(c); act = last ? '' : 'next'; }
     else if (c.state === 'short') { v = tx.short(c.best - e); act = 'reveal'; dim = true; }
     else if (c.state === 'shown') { v = tx.shown(c); act = last ? '' : 'next'; dim = true; }
-    if (v) { elVerdict.innerHTML = [].concat(v).map(function (x) { return '<span class="hp-ln">' + x + '</span>'; }).join(' '); elVerdict.classList.toggle('dim', dim); }
+    if (v) { elVerdict.innerHTML = verdictHtml(v); elVerdict.classList.toggle('dim', dim); }
     elVerdict.classList.toggle('on', !!v);
     elVerdict.setAttribute('aria-hidden', v ? 'false' : 'true');   // a verdict fading out is not read again
     elDesc.textContent = tx.desc(c);
     if (!act && document.activeElement === elAct) cv.focus({ preventScroll: true });   // focus never stays on a button that goes
-    if (act === 'next') elAct.innerHTML = '<span>' + tx.next + '</span>' + ARROW;
-    else if (act === 'reveal') elAct.innerHTML = '<span>' + tx.reveal + '</span>';
+    if (act) elAct.innerHTML = actHtml(act, tx);
     if (act && act !== elAct.getAttribute('data-act')) actFrom = quick ? 0 : now() + (reduced ? 300 : c.state === 'solved' ? 900 : 400);
     elAct.setAttribute('data-act', act);
     elAct.classList.toggle('on', !!act);
@@ -682,27 +706,49 @@
     elUndo.tabIndex = on ? 0 : -1;
     elUndo.setAttribute('aria-hidden', on ? 'false' : 'true');
   }
-  // the second sentence: how to move (by key on keyboard focus); on the practice chain, the move the finger shows
+  // the second sentence: how to move (by key on keyboard focus); on the tutorial, the move the finger shows and what it
+  // does (the first move after how the beads read, the later ones on their own)
   var howHtml = '';
-  // a chain run into a dead end before its last bead (on the practice chain the finger's own line says what to do)
+  // a chain run into a dead end before its last bead (on the tutorial the finger's own line says what to do)
   function stuck() { var c = C(); return c.state === 'draw' && pend < 0 && c.path.length < c.seq.length && !freeNbrs().length; }
   function howWant() {
     var tx = T(), m = guideMove(), k = howKeys;
     if (!m && stuck()) return k ? tx.kStuck : tx.stuck;
-    return tx.how + ' ' + (!m ? (k ? tx.keys : tx.drag) : m.kind === 'undo' ? (k ? tx.kUndo : tx.tUndo) : m.from === 1 ? (k ? tx.kUp : tx.tUp) : (k ? tx.kLeft : tx.tLeft));
+    if (m && m.kind === 'drag') return tutLine(tx, m.from - 1, m.dir, k);
+    return tx.how + ' ' + (!m ? (k ? tx.keys : tx.drag) : (k ? tx.kUndo : tx.tUndo));
   }
+  function tutLine(tx, i, d, k) { return (i ? '' : tx.how + ' ') + tx.tut(i, d, k); }
   function howText() { howHtml = howWant(); elHow.innerHTML = howHtml; }
-  // the line keeps the height of the tallest line it can show (the practice chain's steps differ in length), so the foot
-  // and the page below never move when it changes; measured again on a new width, text size or language
+  // the row under the board keeps the height of the tallest thing it can show: every line (the tutorial's lines differ
+  // in length) and every verdict of every chain, each in the row it comes in (beside Next, the reveal button or no
+  // button, and the undo). So the foot and the page below never move when the line changes or a verdict comes, and
+  // the height is the same from chain to chain. Measured again on a new width, text size, language or font.
+  // All of it is measured in a copy of the row, made and taken away again before anything is drawn: the page itself
+  // never changes length while it is measured (a page standing at its very end that shortens for a moment is pulled
+  // up by the browser and stays there).
   function howFit() {
-    var tx = T(), keep = elHow.innerHTML, h = 0;
-    elHow.style.minHeight = '';
-    ['drag', 'keys', 'tUp', 'tLeft', 'tUndo', 'kUp', 'kLeft', 'kUndo'].map(function (k) { return tx.how + ' ' + tx[k]; }).concat([tx.stuck, tx.kStuck]).forEach(function (x) {
-      elHow.innerHTML = x;
-      h = Math.max(h, elHow.getBoundingClientRect().height);
+    var tx = T(), h = 0, list = [], most = 0;
+    var all = ['drag', 'keys', 'tUndo', 'kUndo'].map(function (k) { return tx.how + ' ' + tx[k]; }).concat([tx.stuck, tx.kStuck]);
+    [false, true].forEach(function (f) {                  // the tutorial's lines, along its fold or the mirror image
+      var w = walk(CHAINS[TUT].opt[0], f);
+      for (var i = 0; i + 2 < w.length; i++) [false, true].forEach(function (k) { all.push(tutLine(tx, i, dirOf(w[i + 1], w[i + 2]), k)); });
     });
-    elHow.innerHTML = keep;
-    if (h) elHow.style.minHeight = h.toFixed(1) + 'px';
+    CHAINS.forEach(function (c, i) { var nx = i === CHAINS.length - 1 ? '' : 'next'; list.push([tx.solved(c), nx], [tx.shown(c), nx]); most = Math.max(most, c.best); });
+    for (var d = 1; d <= most; d++) list.push([tx.short(d), 'reveal']);
+    var foot = elHow.parentNode, f = document.createElement('div');
+    f.className = 'hp-foot'; f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:absolute;left:0;right:0;top:0;margin:0;visibility:hidden;pointer-events:none';
+    f.innerHTML = '<p class="hp-how"></p><p class="hp-verdict"></p><div class="hp-tools"><button type="button" class="doc hp-act" tabindex="-1"></button><button type="button" class="doc hp-undo on" tabindex="-1">' + UNDO + '</button></div>';
+    var fh = f.querySelector('.hp-how'), fv = f.querySelector('.hp-verdict'), fa = f.querySelector('.hp-act');
+    foot.appendChild(f);
+    all.forEach(function (x) { fh.innerHTML = x; h = Math.max(h, fh.getBoundingClientRect().height); });
+    fh.innerHTML = '';
+    list.forEach(function (x) {
+      fv.innerHTML = verdictHtml(x[0]); fa.innerHTML = actHtml(x[1], tx); fa.classList.toggle('on', !!x[1]);
+      h = Math.max(h, f.getBoundingClientRect().height);
+    });
+    foot.removeChild(f);
+    if (h) elHow.style.minHeight = (Math.ceil(h * 10 - 1e-6) / 10).toFixed(1) + 'px';   // rounded up, never down
   }
   // a new line never shows in mid-fade: the line fades out, changes once it is gone, and fades back in if it still belongs
   function howRefresh() {
@@ -747,18 +793,21 @@
   // ───────── switching chains: board, sequence and counter fade out (250 ms) and back in (450 ms) ─────────
   var swapTimer = 0;
   function choose(i, focusBoard) {
-    if (i === (pend >= 0 ? pend : cur) || i < 0 || i >= CHAINS.length) return;
+    // the open chain chosen again does nothing, except the tutorial once it is done: it starts over, to be followed again
+    if (i < 0 || i >= CHAINS.length || (i === (pend >= 0 ? pend : cur) && !(i === TUT && pend < 0 && C().state !== 'draw'))) return;
     endGesture(); clearTimeout(revTimer);
     if (C().state === 'revealing') C().state = 'shown';
     if (pend < 0) judge();                              // a chain finished a moment ago is judged before it is left
     clearTimeout(judgeTimer);
+    if (i === cur && pend < 0) live(T().back(2, C().seq.length));   // the done tutorial starting over is said, as Home says it
     pend = i; lens(); persist(); guideSync();
     root.classList.add('swap');
     clearTimeout(swapTimer);
     swapTimer = setTimeout(function () {
       cur = pend; pend = -1;
       var c = C();
-      if (c.revealed) { c.path = start(); c.state = 'draw'; c.revealed = false; }   // a revealed chain starts fresh
+      // a revealed chain starts fresh, and so does the tutorial once it is done (to be followed again)
+      if (c.revealed || (cur === TUT && c.state !== 'draw')) { c.path = start(); c.state = 'draw'; c.revealed = false; }
       ghost = null; pv = null; pvBack = null; anim = []; gone = []; clost = []; restoring = null; cborn = {}; hover = null;
       setOrigin(); buildSeq();
       prevReal = {}; prevGhost = {};
@@ -890,7 +939,7 @@
       bond(head.x, head.y, qx, qy, 0.45, bw);
       bead(qx, qy, c.seq.charAt(n), 0.45, true);
     }
-    // the next bead under the mouse; otherwise, on the practice chain, the move the finger shows
+    // the next bead under the mouse; otherwise, on the tutorial, the move the finger shows
     var hv = hover && !g && growing && canPlace(hover[0], hover[1]);
     if (hv) {
       bond(head.x, head.y, px(hover[0]), py(hover[1]), 0.3, bw);
@@ -1018,26 +1067,28 @@
   function keyFocus() { try { return document.activeElement === cv && cv.matches(':focus-visible'); } catch (e) { return false; } }
   function keyMode() { try { var a = document.activeElement; return (a === cv || a === elUndo || a === elAct) && a.matches(':focus-visible'); } catch (e) { return false; } }
 
-  // ───────── the practice chain teaches itself: a finger shows the next move and waits for the visitor to make it ─────────
-  // Until the practice chain is first solved: press the end bead and drag it up a dot, then one more to the left, where
-  // the two H touch. A bead put anywhere else: the finger presses the undo. The finger shows while the board is in view
+  // ───────── the tutorial: a finger shows the next move and waits for the visitor to make it ─────────
+  // Each time the tutorial is open: press the end bead and drag it up a dot, then left (the two H touch), left again (the
+  // P stays outside), and down (the last H touches the first): its one best fold. A bead put anywhere else: the finger
+  // presses the undo. The finger shows while the board is in view
   // and nothing is pressed, again and again with a pause between; it steps aside for a touch and comes back after it.
   // Under reduced motion or keyboard focus a pale bead marks the next move instead, with no finger.
   var gd = null, gdTimer = 0, gdNext = '', inView = false, fingerOn = false, fingerPark = 0;
   var GD_DRAG = 2600, GD_DRAG_LOOP = 4300, GD_TAP = 1400, GD_TAP_LOOP = 3200;
-  // the move the practice chain needs next, along its fold (or the mirror image); null when there is none to show
+  // the move the tutorial needs next, along its fold (or the mirror image); null when there is none to show
   function guideMove() {
     var c = C(), p = c.path, n = p.length;
-    if (cur !== 0 || pend >= 0 || c.solved) return null;
+    if (cur !== TUT || pend >= 0) return null;
     if (c.state === 'short') return { kind: 'undo' };
     if (c.state !== 'draw' || n >= c.seq.length) return null;
     for (var f = 0; f < 2; f++) {                         // up first: on every board the first chain has room above
       var w = walk(c.opt[0], f === 1), ok = true;
       for (var i = 0; i < n && ok; i++) ok = w[i][0] === p[i][0] && w[i][1] === p[i][1];
-      if (ok && canPlace(w[n][0], w[n][1])) return { kind: 'drag', from: n - 1, to: w[n].slice() };
+      if (ok && canPlace(w[n][0], w[n][1])) return { kind: 'drag', from: n - 1, to: w[n].slice(), dir: dirOf(w[n - 1], w[n]) };
     }
     return { kind: 'undo' };
   }
+  function dirOf(a, b) { return b[0] > a[0] ? 'R' : b[0] < a[0] ? 'L' : b[1] < a[1] ? 'U' : 'D'; }
   function guideKey(m) { return m ? m.kind + (m.to ? ':' + m.to.join(',') : '') : ''; }
   // a finger (or the mouse) busy on the board: the guide steps aside until it lets go
   function handBusy() { return !!g && (g.type === 'mouse' || g.mode === 'draw' || g.mode === 'grab'); }
@@ -1245,7 +1296,7 @@
     if (w.kind === 'none') return;
     g = { type: 'touch', id: t.identifier, x0: pt.x, y0: pt.y, gl: glass(t), last: pt, t0: now(), w: w, moved: false, k: -1, timer: 0, others: {} };
     Array.prototype.forEach.call(ev.touches, function (u) { if (u.identifier !== t.identifier) g.others[u.identifier] = [u.clientX, u.clientY]; });
-    // only what acts on the puzzle counts as playing (and sends the practice chain's finger aside); a scroll that starts here does not
+    // only what acts on the puzzle counts as playing (and sends the tutorial's finger aside); a scroll that starts here does not
     if (w.kind === 'head') { ev.preventDefault(); g.mode = 'draw'; g.k = n - 1; noteInput(); }
     else if (w.kind === 'bead' && w.k >= 1) {
       g.mode = 'hold'; g.k = w.k;
@@ -1472,24 +1523,45 @@
 
   // ───────── start ─────────
   readColors();
+  // Unseen and unrisen from its very first style: a class added once it was drawn would start a fade-out under the
+  // hidden section, and the fade-in would then start part-way through. begin() gives the rise back where it belongs.
+  var watch = typeof window.IntersectionObserver === 'function';
+  if (watch && !reduced) { root.classList.add('rv'); root.classList.add('still'); }
   if (section) section.style.display = '';
   size();
   buildSeq();
   contactsOf(C().seq, C().path).forEach(function (k) { cborn[k[0] + '-' + k[1]] = 1; });
   texts();
   kick();
-  var watch = typeof window.IntersectionObserver === 'function';
-  if (watch && !reduced) root.classList.add('rv');
+  var SEEN = 0.06;                                        // how much of the puzzle shows before it counts as seen
+  var RISE = 16;                                          // how far below its place .rv holds it (the site's style.css)
   // the puzzle comes into view (and its finger starts) once the page is there
   function begin() {
     if (section) section.style.visibility = '';
     if (watch) {
-      // an observer may hand over more than one entry at a time (a reload that lands while the page is still short
-      // gives "out" and then "in"): the last one holds
       if (!reduced) {
+        // It is seen, and fades in, once SEEN of it shows. Seen at the observer's first count (a reload, or a link that
+        // lands on it or below it), it only fades in where it stands, as the page's entries in sight then simply appear.
+        // It does not rise, and its transform never changes: while a block at the top of the screen moves the browser
+        // does not hold the page steady, and the fonts that land just then would leave a page that stood at its end
+        // short of it. Not seen at that count it is given its rise then, at once and unseen, and rises into place when
+        // it comes into view: below the screen or its top peeking in at the foot (the browser's place is above it),
+        // wholly above, or its foot peeking in at the head under the bar (the browser takes its place below the bar's
+        // scroll padding, never in that strip). Not when the rise itself would carry it to SEEN: it would come in at
+        // once, unseen under the bar, with no entrance left for when it is scrolled up to. The count decides, not a
+        // measure taken here: the page can still move before it (fonts landing), and the two would disagree. In a frame
+        // the observer counts against the whole window, which may cut the frame, so "not seen" must hold on the page's
+        // own screen too (within a pixel of the count, against the screen's smaller height, so a page not in a frame
+        // decides as the count does). An observer may hand over more than one entry at a time (a reload that lands
+        // while the page is still short gives "out" and then "in"): the last one holds.
         var io = new IntersectionObserver(function (en) {
-          if (en[en.length - 1].isIntersecting) { root.classList.add('in'); io.disconnect(); }
-        }, { threshold: 0.06 });
+          var e = en[en.length - 1], b = e.boundingClientRect, vh = document.documentElement.clientHeight || window.innerHeight;
+          if (e.isIntersecting) { root.classList.add('in'); io.disconnect(); }
+          else if (root.classList.contains('still') && (b.top > 0 || b.bottom + RISE < SEEN * b.height) &&
+                   Math.min(b.bottom, vh) - Math.max(b.top, 0) < SEEN * b.height + 1) {
+            root.style.transition = 'none'; root.classList.remove('still'); void root.offsetWidth; root.style.transition = '';
+          }
+        }, { threshold: SEEN });
         io.observe(root);
       }
       new IntersectionObserver(function (en) {
@@ -1559,4 +1631,11 @@
   var mp = window.matchMedia && window.matchMedia('print');
   if (mp && mp.addEventListener) mp.addEventListener('change', function () { readColors(); if (mp.matches) draw(now()); else kick(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitCount(); howFit(); kick(); });
+  // fonts that arrive later (the Korean font comes in many small files, each fetched when its letters are first laid
+  // out) change what was measured: measure again once a batch has landed
+  var fontTimer = 0;
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () {
+    clearTimeout(fontTimer);
+    fontTimer = setTimeout(function () { fitCount(); howFit(); kick(); }, 60);
+  });
 })();
