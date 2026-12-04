@@ -1160,15 +1160,28 @@
     if (document.readyState !== 'complete' || (document.fonts && document.fonts.status === 'loading')) busyAt = Date.now();
     return Date.now() - busyAt < 1500;
   }
-  // a batch of fonts has landed: everything is measured again, and looked at once more when the puzzle, which measures
-  // itself just after this, has done so
-  function landed() { busyAt = Date.now(); refit(); setTimeout(keep, 150); setTimeout(keep, 600); }
+  // A batch of fonts has landed: everything is measured again, and the place is looked at twice more, when what follows
+  // a landing (pictures opening, the puzzle measuring itself) has happened.
+  function landed() { busyAt = Date.now(); refit(); setTimeout(soon, 150); setTimeout(soon, 600); }
+  // A look by the clock, but not while the page is on its way somewhere: that is a move of the reader's that no input
+  // announced (a tap on the status bar, find in page), and a look would take its first steps for the page's own
+  // shifting and undo them. The next look finds it far off and lets it be.
+  function soon() {
+    var p = pin, s, y;
+    if (!p) return;
+    s = window.scrollY; y = spot(p);
+    requestAnimationFrame(function () {
+      var ds = window.scrollY - s;
+      if (pin === p && !(Math.abs(ds) > 2 && Math.abs(ds - (spot(p) - y)) > 2)) keep();    // still, or moving only as the target does
+    });
+  }
   function spot(p) { return Math.max(0, Math.min(p.place(), document.documentElement.scrollHeight - window.innerHeight)); }
   function follow(el, place, now) {
     var p = pin = { el: el, place: place, at: Date.now(), eased: !now, moves: [], seen: Date.now(), h: document.documentElement.scrollHeight };
     p.y = spot(p);                 // where the browser's own move, or the one made here, is about to leave the page
     if (now) jump(p.y);
-    [300, 800, 1500, 2500, 4000, 6000, 8500].forEach(function (ms) { setTimeout(function () { if (pin === p) keep(); }, ms); });
+    // (a place gone to at once is not looked at while the page is on its way somewhere else: see soon())
+    [300, 800, 1500, 2500, 4000, 6000, 8500].forEach(function (ms) { setTimeout(function () { if (pin === p) (now ? soon : keep)(); }, ms); });
   }
   // (touchmove as well: a finger may have come down before the page was drawn, and its touchstart before the keeping began)
   ['wheel', 'touchstart', 'touchmove', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, function () { lastInput = Date.now(); pin = null; }, { passive: true }); });
