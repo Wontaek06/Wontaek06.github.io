@@ -23,8 +23,8 @@ items:
     end: present
     logo: images/logos/dgist.png
     category: fellowship
-    description: A fellowship granted to a highly select group of 1–3 students per year for exceptional academic and research potential. Valued at about USD 32,000 (KRW 44.4M), it includes an academic grant, a fully funded overseas research internship, and a monthly living stipend.
-    description_ko: 학업 역량과 연구 잠재력이 뛰어난 학생을 해마다 1~3명만 선발하는 펠로우십입니다. 학업 장려금, 해외 연구 인턴십 전액 지원, 매달 생활비를 합친 지원 규모는 약 4,440만 원(약 32,000달러)입니다.
+    description: A fellowship granted to a highly select group of 1–3 students per year for exceptional academic and research potential. Valued at about USD 32,000 (KRW 44.4M), it includes an academic grant, a fully funded overseas research internship, and a monthly living stipend. Selected as the sole recipient in 2026.
+    description_ko: 학업 역량과 연구 잠재력이 뛰어난 학생을 해마다 1~3명만 선발하는 펠로우십입니다. 학업 장려금, 해외 연구 인턴십 전액 지원, 매달 생활비를 합친 지원 규모는 약 4,440만 원(약 32,000달러)입니다. 2026년에는 유일한 선발자로 뽑혔습니다.
     certificate: ""
     images: []
   - title: 2026 Platon Academy (PAN+), Humanities Wisdom Scholarship
