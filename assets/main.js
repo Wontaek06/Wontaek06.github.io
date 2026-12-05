@@ -329,8 +329,6 @@
     $('footLinks').innerHTML = btns.join('');
     $('footMail').innerHTML = p.email ? '<a class="foot-mail" href="mailto:' + esc(p.email) + '">' + esc(p.email) + '</a>' : '';
     $('footName').textContent = '© ' + new Date().getFullYear() + ' ' + tx(p, 'name') + '. All rights reserved.';
-    var url = String(p.source_url || '').trim();
-    $('footBuilt').innerHTML = esc(ui('built_note')) + (url ? ' <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(ui('built_link')) + '</a>' : '');
   }
 
   // "Outside the lab": a strip of three photos with a link to the page that has them all (outside.html). The three are

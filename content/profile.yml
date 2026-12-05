@@ -104,9 +104,6 @@ interests:
   - label: Bioinformatics
     label_ko: 생명정보학
 
-# 맨 아래 "직접 만든 사이트" 줄의 소스 링크. 비우면 링크 없이 문장만 나옵니다.
-source_url: https://github.com/wontaek06/wontaek06.github.io
-
 # 이메일과 레주메(PDF). 비워두면 사이트에 나타나지 않습니다.
 email: wontaek.polymerase06@dgist.ac.kr
 resume: files/resume.pdf

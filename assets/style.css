@@ -704,10 +704,6 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
   .out-fig:first-child img { aspect-ratio: auto; max-height: 62vw; }
   .out-strip, .o-rows { column-gap: 10px; }
 }
-.foot-built { margin-top: 6px; font-family: var(--mono); font-size: 11px; line-height: 1.6; color: var(--faint); letter-spacing: 0.01em; max-width: 52em; }
-.foot-built a { color: var(--muted); border-bottom: 1px solid var(--accent); padding-bottom: 1px; white-space: nowrap; transition: color 0.4s var(--ease-io); }
-.foot-built a:hover { color: var(--ink); }
-:lang(ko) .foot-built { letter-spacing: 0; }
 
 /* the page of its own */
 .o-top { max-width: var(--wide); margin: 0 auto; padding: 22px var(--gutter) 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; }

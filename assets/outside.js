@@ -109,8 +109,6 @@
     ['backTop', 'backBottom'].forEach(function (id) { $(id).innerHTML = '<span aria-hidden="true">←</span> ' + esc(ui('back')); });
     $('oIntro').innerHTML = esc(tx(o, 'intro').trim()).replace(/\n+/g, '<br>');
     $('footName').textContent = '© ' + new Date().getFullYear() + ' ' + tx(p, 'name') + '. All rights reserved.';
-    var url = String(p.source_url || '').trim();
-    $('footBuilt').innerHTML = esc(ui('built_note')) + (url ? ' <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(ui('built_link')) + '</a>' : '');
     var secs = list(o.sections).filter(function (s) { return s && typeof s === 'object'; });
     var items = [];
     secs.forEach(function (s) { s.items = list(s.items).filter(function (it) { return it && typeof it === 'object' && (it.src || it.video); }); items = items.concat(s.items); });
