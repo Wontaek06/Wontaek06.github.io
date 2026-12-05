@@ -57,47 +57,16 @@
       (it.poster ? ' data-poster="' + esc(src(it.poster)) + '"' : '') + ' data-cap="' + cap + '" data-meta="' + meta + '" data-note="' + note + '"' + (it.video ? ' aria-label="' + (cap || esc(ui('video'))) + '"' : '') + '>' + media + '</button>' + text + '</figure>';
   }
 
-  // Pictures are set in lines like words in a justified paragraph: every picture of a line has the same height and the
-  // width its own shape gives it, and a line fills the width. Of all the ways to divide the pictures (in their order)
-  // over lines, the one whose lines come closest to a comfortable height is kept. A last line that would have to stand
-  // far too tall to fill the width (one upright picture alone) keeps the comfortable height and leaves the rest empty.
-  var GAP = 12;
-  function lay(g) {
-    var figs = [].slice.call(g.children), n = figs.length, W = g.getBoundingClientRect().width - 0.5, best = null;
-    if (!n || W < 60) return;
-    var gap = W < 600 ? 10 : GAP, H = W < 800 ? Math.max(120, W * 0.38) : 210;
-    var rs = figs.map(function (f) { return parseFloat(f.style.getPropertyValue('--r')) || 4 / 3; });
-    // a note whose pictures are all upright and fit one short line may stand taller, or it leaves most of the width empty
-    function tall(a, b) { for (var q = a; q <= b; q++) if (rs[q] >= 0.85) return false; return true; }
-    function line(a, b) {
-      var sum = 0, q, h, cost, fill = true;
-      for (q = a; q <= b; q++) sum += rs[q];
-      h = (W - (b - a) * gap) / sum;
-      if (h > H * (b === a && rs[a] >= 1 ? 1.9 : 1.7)) { if (b === n - 1 || b === a) { h = Math.min(h, H * (b === a && rs[a] >= 1 ? 1.9 : a === 0 && tall(a, b) ? 2 : 1.15)); fill = false; cost = 0.3 + (b === n - 1 ? 0 : 1); } else cost = 9; }
-      if (cost == null) cost = Math.pow(Math.log(h / H), 2) * (h < H ? 1.6 : 1);
-      return { a: a, b: b, h: h, fill: fill, cost: cost + 0.02 };
-    }
-    (function go(a, lines, cost) {
-      if (best && cost >= best.cost) return;
-      if (a === n) { best = { lines: lines, cost: cost }; return; }
-      for (var b = Math.min(n - 1, a + 6); b >= a; b--) { var ln = line(a, b); go(b + 1, lines.concat([ln]), cost + ln.cost); }
-    })(0, [], 0);
-    g.style.columnGap = gap + 'px';
-    best.lines.forEach(function (ln) {
-      var used = 0, w, i;
-      for (i = ln.a; i <= ln.b; i++) {
-        w = Math.floor(rs[i] * ln.h * 100) / 100; used += w;
-        figs[i].style.width = w + 'px';
-        figs[i].style.marginRight = i === ln.b ? Math.max(0, W - used - (ln.b - ln.a) * gap - 1).toFixed(2) + 'px' : '';
-      }
+  // Pictures sit in an even grid: every cell the same upright shape (3:4), the picture cut to it from its middle, and the whole
+  // picture opens when pressed. Three across on a wide screen and two on a phone; a note of two pictures fills the
+  // width with two, and a note of one shows it alone and larger, in its own shape (style.css).
+  function layAll() {
+    [].forEach.call(document.querySelectorAll('.o-rows'), function (g) {
+      var n = g.children.length;
+      g.classList.toggle('o-one', n === 1); g.classList.toggle('o-two', n === 2);
+      if (n === 1) { var f = g.firstElementChild, r = parseFloat(f.style.getPropertyValue('--r')) || 4 / 3; f.style.setProperty('--r', Math.min(16 / 9, Math.max(4 / 5, r)).toFixed(4)); }
     });
   }
-  var rowWatch = 'ResizeObserver' in window ? new ResizeObserver(function (es) { es.forEach(function (e) { lay(e.target); }); }) : null;
-  function layAll() {
-    if (rowWatch) rowWatch.disconnect();
-    [].forEach.call(document.querySelectorAll('.o-rows'), function (g) { lay(g); if (rowWatch) rowWatch.observe(g); });
-  }
-  if (!rowWatch) window.addEventListener('resize', layAll);
 
   // clips play while they are on screen, and only then
   var seen = null;

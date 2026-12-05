@@ -693,18 +693,15 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 /* Pictures of a strip or a page are set in lines like the ones in an entry: every picture of a line has the same height
    and the width its own shape gives it. Here that is done by the browser: each grows in proportion to its shape (--r,
    width over height; main.js and outside.js set it as soon as the shape is known). */
-.o-rows { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
 /* main page: three small pictures of the same size in one line, one from each of the newest notes */
 .out-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .out-fig { display: block; min-width: 0; overflow: hidden; border-radius: 8px; background: color-mix(in srgb, var(--line) 70%, transparent); }
 .o-fig .shot-btn { border-radius: 8px; background: color-mix(in srgb, var(--line) 70%, transparent); }
-.out-fig img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 0.9s var(--ease); }
+.out-fig img { display: block; width: 100%; height: 100%; aspect-ratio: 3 / 4; object-fit: cover; transition: transform 0.9s var(--ease); }
 .out-fig:hover img { transform: scale(1.035); }
 .out-fig:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 3px; }
 @media (max-width: 599px) {
   .out-strip { gap: 8px; }
-  .out-fig img { aspect-ratio: 1 / 1; }
-  .o-rows { column-gap: 10px; }
 }
 
 /* the page of its own */
@@ -717,9 +714,12 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 .o-main .sec:first-child { padding-top: clamp(36px, 4.5vw, 56px); }
 .o-post .o-rows { margin-top: 20px; }
 .o-post .row-meta + .prose, .o-post h3 + .prose { margin-top: 14px; }
-.o-fig { flex: none; width: calc(var(--r, 1.333) * 200px); min-width: 0; max-width: 100%; margin: 0; }   /* outside.js sets each width: the lines are worked out like the ones in an entry */
+.o-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.o-rows.o-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.o-rows.o-one { grid-template-columns: minmax(0, 1fr); max-width: 620px; }
+.o-fig { min-width: 0; margin: 0; }
 .o-fig .shot-btn { position: relative; }
-.o-fig img, .o-fig video { display: block; width: 100%; height: auto; aspect-ratio: var(--r, 1.333); object-fit: cover; transition: transform 0.9s var(--ease); background: transparent; }
+.o-fig img, .o-fig video { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; transition: transform 0.9s var(--ease); background: transparent; }
 .o-fig .shot-btn:hover img, .o-fig .shot-btn:hover video { transform: scale(1.035); }
 .o-fig video { pointer-events: none; }
 .o-fig figcaption { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; overflow-wrap: break-word; text-wrap: pretty; }
@@ -728,13 +728,15 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 /* where and when: small, under the title */
 .o-fig .cap-m, .lightbox .cap-m { display: block; margin-top: 1px; font-size: 11.5px; letter-spacing: 0; color: var(--faint); font-variant-numeric: tabular-nums; }
 .lightbox .cap-m { color: #9aa0a8; font-size: 12.5px; margin-top: 3px; }
-.o-rows { column-gap: 12px; row-gap: 20px; }
+.o-rows:has(figcaption) { row-gap: 20px; }
+.o-one .o-fig img, .o-one .o-fig video { aspect-ratio: var(--r, 1.333); }
 .o-empty { color: var(--faint); font-size: 14px; }
 .lightbox video { max-width: min(1100px, calc(100vw - 48px)); max-height: min(80vh, calc(100vh - 170px)); max-height: min(80dvh, calc(100dvh - 170px)); display: block; margin-inline: auto; border-radius: 8px; animation: lb-img 0.5s var(--ease); background: #000; }
 .lightbox[data-kind="video"] img, .lightbox[data-kind="image"] video { display: none; }
 @media (max-width: 599px) {
   .o-top { padding-top: 16px; }
-  .o-rows { row-gap: 16px; }
+  .o-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .o-rows.o-one { grid-template-columns: minmax(0, 1fr); }
 }
 @media print { .o-top .controls, .more { display: none; } }
 

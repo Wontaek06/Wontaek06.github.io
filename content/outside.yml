@@ -42,16 +42,16 @@ posts:
     title_ko: 2026년 여름
     media:
       - src: images/outside/2026-08-golden-gate.jpg
-        strip: true
-        thumb: images/outside/2026-08-golden-gate-thumb.jpg
       - src: images/outside/2026-08-google.jpg
+      - video: videos/outside/2026-08-clip-2.mp4
+        poster: images/outside/2026-08-clip-2-poster.jpg
         strip: true
-        thumb: images/outside/2026-08-google-thumb.jpg
+        thumb: images/outside/2026-08-apple-park-thumb.jpg
       - src: images/outside/2026-08-street.jpg
         strip: true
       - src: images/outside/2026-08-meta.jpg
-      - video: videos/outside/2026-08-clip-2.mp4
-        poster: images/outside/2026-08-clip-2-poster.jpg
+        strip: true
+        thumb: images/outside/2026-08-meta-thumb.jpg
       - src: images/outside/2026-08-dinner.jpg
       - video: videos/outside/2026-08-clip-1.mp4
         poster: images/outside/2026-08-clip-1-poster.jpg
