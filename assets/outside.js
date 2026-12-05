@@ -47,14 +47,14 @@
   }
 
   function figure(it) {
-    var cap = esc(tx(it, 'caption')), note = esc(tx(it, 'note')), meta = esc([tx(it, 'place').trim(), when(it.date)].filter(Boolean).join(' · ')), r = shapes[it.video || it.src] || (it.video ? 16 / 9 : 4 / 3);
-    var text = (cap || note || meta) ? '<figcaption>' + (cap ? '<span class="cap-t">' + cap + '</span>' : '') + (meta ? '<span class="cap-m">' + meta + '</span>' : '') + (note ? '<span class="cap-n">' + note + '</span>' : '') + '</figcaption>' : '';
+    var cap = esc(tx(it, 'caption')), note = esc(tx(it, 'note')), meta = esc(it._meta != null ? it._meta : [tx(it, 'place').trim(), when(it.date)].filter(Boolean).join(' · ')), r = shapes[it.video || it.src] || (it.video ? 16 / 9 : 4 / 3);
+    var shown = it._meta != null ? (it._head ? meta : '') : meta, text = (cap || note || shown) ? '<figcaption>' + (cap ? '<span class="cap-t">' + cap + '</span>' : '') + (shown ? '<span class="cap-m">' + shown + '</span>' : '') + (note ? '<span class="cap-n">' + note + '</span>' : '') + '</figcaption>' : '';
     var media;
     if (it.video) {
       media = '<video muted loop playsinline preload="metadata"' + (it.poster ? ' poster="' + esc(src(it.poster)) + '"' : '') + ' src="' + esc(src(it.video)) + '" aria-label="' + (cap || esc(ui('video'))) + '"></video>';
     } else media = '<img loading="lazy" src="' + esc(src(it.src)) + '" alt="' + cap + '">';
-    return '<figure class="o-fig" style="--r:' + r.toFixed(4) + '"><button type="button" class="shot-btn" data-kind="' + (it.video ? 'video' : 'image') + '" data-full="' + esc(src(it.video || it.src)) + '"' +
-      (it.poster ? ' data-poster="' + esc(src(it.poster)) + '"' : '') + ' data-cap="' + cap + '" data-meta="' + meta + '" data-note="' + note + '"' + (it.video ? ' aria-label="' + (cap || esc(ui('video'))) + '"' : '') + '>' + media + '</button>' + text + '</figure>';
+    return '<figure class="o-fig"' + (it._id ? ' id="' + esc(it._id) + '"' : '') + ' style="--r:' + r.toFixed(4) + '"><button type="button" class="shot-btn" data-kind="' + (it.video ? 'video' : 'image') + '" data-full="' + esc(src(it.video || it.src)) + '"' +
+      (it.poster ? ' data-poster="' + esc(src(it.poster)) + '"' : '') + ' data-cap="' + cap + '" data-meta="' + meta + '" data-note="' + note + '"' + (it._g != null ? ' data-group="' + it._g + '" data-text="' + esc(it._text || '') + '"' : '') + (it.video ? ' aria-label="' + (cap || esc(ui('video'))) + '"' : '') + '>' + media + '</button>' + text + '</figure>';
   }
 
   // Pictures keep their own shape and are set in lines like words in a justified paragraph: every picture of a line
@@ -135,13 +135,18 @@
     posts.forEach(function (x) { media = media.concat(x.media); });
     return Promise.all(media.map(probe)).then(function () {
       if (mine !== token) return;
-      $('oMain').innerHTML = '<section class="sec o-all"><div class="sec-body">' + (posts.length ? '<div class="rows">' + posts.map(function (x, i) {
-        var text = String(tx(x, 'text')).trim().split(/\n+/).filter(Boolean).map(function (t) { return '<p class="prose">' + esc(t) + '</p>'; }).join('');
-        var place = tx(x, 'place').trim();
-        return '<article class="row o-post" id="' + esc(String(x.id || 'note-' + (posts.length - i))) + '"><div class="row-date mono"><span>' + esc(when(x.date)) + '</span></div><div class="row-main">' +
-          (tx(x, 'title').trim() ? '<h3>' + esc(tx(x, 'title')) + '</h3>' : '') + (place ? '<p class="row-meta mono">' + esc(place) + '</p>' : '') + text +
-          (x.media.length ? '<div class="o-rows">' + x.media.map(figure).join('') + '</div>' : '') + '</div></article>';
-      }).join('') + '</div>' : '<p class="o-empty">' + esc(ui('empty')) + '</p>') + '</div></section>';
+      // one gallery of every picture and clip, newest note first, with nothing written under them; a note's date,
+      // title and place show only in the large view. The first of each note carries the note's id for the main page's links
+      var all = [];
+      posts.forEach(function (x, i) {
+        var head = [when(x.date), tx(x, 'title').trim(), tx(x, 'place').trim()].filter(Boolean).join(' · ');
+        x.media.forEach(function (it, j) {
+          var c = {}; for (var k in it) c[k] = it[k];
+          c._meta = head; c._head = false; c._g = i; c._text = String(tx(x, 'text')).trim(); if (j === 0) c._id = String(x.id || 'note-' + (posts.length - i));
+          all.push(c);
+        });
+      });
+      $('oMain').innerHTML = '<section class="sec o-all"><div class="sec-body">' + (all.length ? '<div class="o-rows o-gallery">' + all.map(figure).join('') + '</div>' : '<p class="o-empty">' + esc(ui('empty')) + '</p>') + '</div></section>';
       layAll(); watchClips();
       if (!render.placed) { render.placed = true; var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {} var t = id && $(id); if (t) t.scrollIntoView(); }
     });
@@ -156,14 +161,32 @@
     var lb = $('lightbox'), img = lb.querySelector('img'), vid = lb.querySelector('video'), cap = lb.querySelector('figcaption'), x = lb.querySelector('.lb-close');
     var shown = false, from = null, onStep = false, timer = 0;
     function hold(on) { var root = document.documentElement, bar = window.innerWidth - root.clientWidth; root.style.overflow = on ? 'hidden' : ''; root.style.paddingRight = on && bar > 0 ? bar + 'px' : ''; }
-    function open(b) {
+    var prev = lb.querySelector('.lb-prev'), next = lb.querySelector('.lb-next'), dots = lb.querySelector('.lb-dots'), set = [], at = 0;
+    // the pictures and clips of the same note open together: swipe, the arrows or the arrow keys move between them
+    function show(k) {
+      if (!set.length) return;
+      at = (k + set.length) % set.length;
+      open(set[at], true);
+    }
+    function open(b, within) {
+      if (!within) {
+        var g = b.getAttribute('data-group');
+        set = g == null ? [b] : [].slice.call(document.querySelectorAll('.shot-btn[data-group="' + g + '"]'));
+        at = Math.max(0, set.indexOf(b));
+      }
+      var many = set.length > 1;
+      prev.hidden = next.hidden = !many;
+      prev.setAttribute('aria-label', ui('prev')); next.setAttribute('aria-label', ui('next'));
+      dots.innerHTML = many ? set.map(function (_, i) { return '<i' + (i === at ? ' class="on"' : '') + '></i>'; }).join('') : '';
+      dots.hidden = !many;
       var t = b.getAttribute('data-cap') || '', n = b.getAttribute('data-note') || '', mt = b.getAttribute('data-meta') || '', clip = b.getAttribute('data-kind') === 'video';
+      if (b.getAttribute('data-text')) n = [n, b.getAttribute('data-text')].filter(Boolean).join('\n');
       clearTimeout(timer);
       if (!shown) { shown = true; from = b; hold(true); try { history.pushState({ lb: 1 }, ''); onStep = true; } catch (e) {} }
       lb.setAttribute('data-kind', clip ? 'video' : 'image');
       if (clip) { img.removeAttribute('src'); vid.poster = b.getAttribute('data-poster') || ''; vid.src = b.getAttribute('data-full'); vid.muted = true; var p = vid.play(); if (p && p.catch) p.catch(function () {}); }
       else { vid.pause(); vid.removeAttribute('src'); img.src = b.getAttribute('data-full'); img.alt = t; }
-      cap.innerHTML = (t ? '<span class="cap-t">' + esc(t) + '</span>' : '') + (mt ? '<span class="cap-m">' + esc(mt) + '</span>' : '') + (n ? '<span class="cap-n">' + esc(n) + '</span>' : '');
+      cap.innerHTML = (t ? '<span class="cap-t">' + esc(t) + '</span>' : '') + (mt ? '<span class="cap-m">' + esc(mt) + '</span>' : '') + (n ? '<span class="cap-n">' + esc(n).replace(/\n+/g, '<br>') + '</span>' : '');
       lb.classList.remove('out'); lb.hidden = false;
       try { x.focus({ preventScroll: true }); } catch (e) {}
     }
@@ -177,11 +200,24 @@
     }
     function close() { if (!shown) return; var stepped = false; try { stepped = !!(history.state && history.state.lb); } catch (e) {} hide(); if (stepped) { try { history.back(); } catch (e) {} } }
     document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('.shot-btn'); if (b) open(b); });
-    lb.addEventListener('click', function (ev) { if (ev.target === lb || (ev.target.closest && ev.target.closest('.lb-close'))) close(); });
+    lb.addEventListener('click', function (ev) {
+      if (ev.target.closest && ev.target.closest('.lb-prev')) { show(at - 1); return; }
+      if (ev.target.closest && ev.target.closest('.lb-next')) { show(at + 1); return; }
+      if (ev.target === lb || (ev.target.closest && ev.target.closest('.lb-close'))) close();
+    });
+    var sx = null, sy = 0;
+    lb.addEventListener('touchstart', function (ev) { if (ev.touches.length === 1) { sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; } else sx = null; }, { passive: true });
+    lb.addEventListener('touchend', function (ev) {
+      if (sx == null || set.length < 2) return;
+      var t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) show(at + (dx < 0 ? 1 : -1));
+    }, { passive: true });
     window.addEventListener('popstate', function (ev) { onStep = !!(ev.state && ev.state.lb); if (!onStep) hide(); else if (!shown) { try { history.back(); } catch (e) {} } });
     document.addEventListener('keydown', function (ev) {
       if (!shown) return;
       if (ev.key === 'Escape') close();
+      else if (ev.key === 'ArrowRight' && set.length > 1) show(at + 1);
+      else if (ev.key === 'ArrowLeft' && set.length > 1) show(at - 1);
       else if (ev.key === 'Tab') { ev.preventDefault(); try { x.focus({ preventScroll: true }); } catch (e) {} }
     });
     try { if (history.state && history.state.lb) history.back(); } catch (e) {}

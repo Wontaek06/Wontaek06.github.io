@@ -750,6 +750,16 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 .lightbox figcaption { color: #c9cdd3; font-size: 13.5px; margin-top: 14px; text-align: center; max-width: min(64ch, 92vw); margin-inline: auto; text-wrap: balance; }
 .lightbox .cap-t { color: #fff; font-weight: 500; }
 .lightbox .cap-n { margin-top: 5px; line-height: 1.55; }
+.lb-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 200; line-height: 1; color: #fff; opacity: 0.72; transition: opacity 0.2s; z-index: 1; }
+.lb-nav:hover { opacity: 1; }
+.lb-nav[hidden] { display: none; }
+.lb-prev { left: max(4px, calc(50vw - 600px)); }
+.lb-next { right: max(4px, calc(50vw - 600px)); }
+.lb-dots { display: flex; justify-content: center; gap: 7px; margin-top: 14px; }
+.lb-dots[hidden] { display: none; }
+.lb-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.32); transition: background 0.3s; }
+.lb-dots i.on { background: #fff; }
+@media (hover: none) and (max-width: 599px) { .lb-nav { display: none; } }
 .lb-close { position: absolute; top: 16px; right: 22px; font-size: 30px; font-weight: 300; color: #fff; line-height: 1; }
 .load-error { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 200; background: #7a1f2b; color: #fff; padding: 14px 18px; border-radius: 10px; font-family: var(--mono); font-size: 13px; }
 .load-error[hidden] { display: none; }
