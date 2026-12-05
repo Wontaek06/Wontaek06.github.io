@@ -342,8 +342,8 @@
       .sort(function (p, q) { return (q.k - p.k) || (p.i - q.i); });
     posts.forEach(function (p, n) {
       list(p.x.media).forEach(function (it) {
-        if (it && typeof it === 'object' && it.strip === true && (it.thumb || it.src || it.poster) && pick.length < 3)
-          pick.push({ f: it.thumb || it.src || it.poster, t: tx(it, 'caption') || tx(p.x, 'title'), id: String(p.x.id || 'note-' + (posts.length - n)) });
+        if (it && typeof it === 'object' && it.strip === true && (it.thumb || it.src || it.video) && pick.length < 3)
+          pick.push({ f: it.thumb || it.src || '', v: !it.thumb && !it.src ? it.video : '', poster: it.poster || '', t: tx(it, 'caption') || tx(p.x, 'title'), id: String(p.x.id || 'note-' + (posts.length - n)) });
       });
     });
     sec.hidden = false;
@@ -352,8 +352,19 @@
     $('outsideNote').hidden = !tx(o, 'intro').trim();
     $('outsideBody').hidden = !pick.length;
     $('outsideBody').innerHTML = !pick.length ? '' : '<div class="out-strip">' + pick.map(function (p) {
-      return '<a class="out-fig" href="outside.html#' + encodeURIComponent(p.id) + '"><img loading="lazy" src="' + esc(src(p.f)) + '" alt="' + esc(p.t) + '"></a>';
+      var pic = p.v ? '<video muted loop playsinline preload="metadata"' + (p.poster ? ' poster="' + esc(src(p.poster)) + '"' : '') + ' src="' + esc(src(p.v)) + '" aria-label="' + esc(p.t) + '"></video>'
+        : '<img loading="lazy" src="' + esc(src(p.f)) + '" alt="' + esc(p.t) + '">';
+      return '<a class="out-fig" href="outside.html#' + encodeURIComponent(p.id) + '">' + pic + '</a>';
     }).join('') + '</div>';
+    // a clip in the strip plays, muted and looping, only while it is on screen (and not at all when motion is reduced)
+    var clips = [].slice.call($('outsideBody').querySelectorAll('video'));
+    if (renderOutside.seen) renderOutside.seen.disconnect();
+    if (clips.length && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      renderOutside.seen = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { var v = e.target; if (e.isIntersecting) { var q = v.play(); if (q && q.catch) q.catch(function () {}); } else v.pause(); });
+      }, { threshold: 0.25 });
+      clips.forEach(function (v) { renderOutside.seen.observe(v); });
+    }
   }
 
   function renderAbout() {
