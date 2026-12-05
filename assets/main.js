@@ -335,7 +335,9 @@
   // the pictures marked `strip: true` in content/outside.yml, or else the first three photos.
   function renderOutside() {
     var o = DATA.outside || {}, all = [], sec = $('outside');
-    list(o.sections).forEach(function (s) { list(s && s.items).forEach(function (it) { if (it && it.src) all.push(it); }); });
+    var raw = list(o.items);
+    list(o.sections).forEach(function (s) { raw = raw.concat(list(s && s.items)); });
+    raw.forEach(function (it) { if (it && it.src) all.push(it); });
     var pick = all.filter(function (it) { return it.strip === true; });
     if (!pick.length) pick = all;
     pick = pick.slice(0, 3);

@@ -13,6 +13,7 @@ media:
     label: 영상
     input: videos
     output: videos
+    categories: [video]
 
 components:
   gallery:
@@ -323,26 +324,19 @@ content:
     fields:
       - { name: intro, label: 두 문장 소개 (영어), type: text }
       - { name: intro_ko, label: 두 문장 소개 (한국어), type: text }
-      - name: sections
-        label: 묶음 (미국에서, 취미 등)
+      - name: items
+        label: "사진 · 영상 (시기가 최근인 것이 앞에 나옵니다)"
         type: object
         list: true
         fields:
-          - { name: id, label: "주소 이름 (영어 소문자, 예: us)", type: string }
-          - { name: title, label: 제목 (영어), type: string }
-          - { name: title_ko, label: 제목 (한국어), type: string }
-          - { name: text, label: 설명 (영어, 선택), type: text }
-          - { name: text_ko, label: 설명 (한국어, 선택), type: text }
-          - name: items
-            label: 사진 · 영상
-            type: object
-            list: true
-            fields:
-              - { name: src, label: "사진 (영상이면 비우기)", type: image, options: { media: images } }
-              - { name: video, label: "영상 (mp4, 몇 초짜리)", type: file, options: { media: videos } }
-              - { name: poster, label: "영상 첫 장면 사진", type: image, options: { media: images } }
-              - { name: strip, label: "메인 페이지 띠에 보이기 (3장)", type: boolean }
-              - { name: caption, label: 제목 (영어), type: string }
-              - { name: caption_ko, label: 제목 (한국어), type: string }
-              - { name: note, label: 설명 (영어, 한 문장), type: text }
-              - { name: note_ko, label: 설명 (한국어, 한 문장), type: text }
+          - { name: src, label: "사진 (영상이면 비우기)", type: image, options: { media: images } }
+          - { name: video, label: "영상 (mp4, 몇 초짜리)", type: file, options: { media: videos } }
+          - { name: caption, label: 제목 (영어), type: string }
+          - { name: caption_ko, label: 제목 (한국어), type: string }
+          - { name: place, label: "장소 (영어, 예: Berkeley, USA)", type: string }
+          - { name: place_ko, label: "장소 (한국어, 예: 미국 버클리)", type: string }
+          - { name: date, label: "시기 (YYYY-MM)", type: string }
+          - { name: note, label: 설명 (영어, 한 문장), type: text }
+          - { name: note_ko, label: 설명 (한국어, 한 문장), type: text }
+          - { name: strip, label: "메인 페이지 띠에 보이기 (3장)", type: boolean }
+          - { name: poster, label: "영상 첫 장면 사진 (선택)", type: image, options: { media: images }, description: "비워도 됩니다. 있으면 영상이 뜨기 전에 이 사진이 먼저 보입니다." }

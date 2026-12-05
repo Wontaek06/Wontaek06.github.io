@@ -37,15 +37,24 @@
     });
   }
 
+  // "2026-07" → "Jul 2026" / "2026년 7월"; a bare year stays a year; anything else is shown as written
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function when(d) {
+    var m = String(d == null ? '' : d).trim().match(/^(\d{4})(?:[-.\/](\d{1,2}))?$/);
+    if (!m) return String(d == null ? '' : d).trim();
+    if (!m[2] || +m[2] < 1 || +m[2] > 12) return m[1];
+    return lang === 'ko' ? m[1] + '년 ' + (+m[2]) + '월' : MON[+m[2] - 1] + ' ' + m[1];
+  }
+
   function figure(it) {
-    var cap = esc(tx(it, 'caption')), note = esc(tx(it, 'note')), r = shapes[it.video || it.src] || (it.video ? 16 / 9 : 4 / 3);
-    var text = (cap || note) ? '<figcaption>' + (cap ? '<span class="cap-t">' + cap + '</span>' : '') + (note ? '<span class="cap-n">' + note + '</span>' : '') + '</figcaption>' : '';
+    var cap = esc(tx(it, 'caption')), note = esc(tx(it, 'note')), meta = esc([tx(it, 'place').trim(), when(it.date)].filter(Boolean).join(' · ')), r = shapes[it.video || it.src] || (it.video ? 16 / 9 : 4 / 3);
+    var text = (cap || note || meta) ? '<figcaption>' + (cap ? '<span class="cap-t">' + cap + '</span>' : '') + (meta ? '<span class="cap-m">' + meta + '</span>' : '') + (note ? '<span class="cap-n">' + note + '</span>' : '') + '</figcaption>' : '';
     var media;
     if (it.video) {
       media = '<video muted loop playsinline preload="metadata"' + (it.poster ? ' poster="' + esc(src(it.poster)) + '"' : '') + ' src="' + esc(src(it.video)) + '" aria-label="' + (cap || esc(ui('video'))) + '"></video>';
     } else media = '<img loading="lazy" src="' + esc(src(it.src)) + '" alt="' + cap + '">';
     return '<figure class="o-fig" style="--r:' + r.toFixed(4) + '"><button type="button" class="shot-btn" data-kind="' + (it.video ? 'video' : 'image') + '" data-full="' + esc(src(it.video || it.src)) + '"' +
-      (it.poster ? ' data-poster="' + esc(src(it.poster)) + '"' : '') + ' data-cap="' + cap + '" data-note="' + note + '"' + (it.video ? ' aria-label="' + (cap || esc(ui('video'))) + '"' : '') + '>' + media + '</button>' + text + '</figure>';
+      (it.poster ? ' data-poster="' + esc(src(it.poster)) + '"' : '') + ' data-cap="' + cap + '" data-meta="' + meta + '" data-note="' + note + '"' + (it.video ? ' aria-label="' + (cap || esc(ui('video'))) + '"' : '') + '>' + media + '</button>' + text + '</figure>';
   }
 
   // Pictures are set in lines like words in a justified paragraph: every picture of a line has the same height and the
@@ -109,16 +118,18 @@
     ['backTop', 'backBottom'].forEach(function (id) { $(id).innerHTML = '<span aria-hidden="true">←</span> ' + esc(ui('back')); });
     $('oIntro').innerHTML = esc(tx(o, 'intro').trim()).replace(/\n+/g, '<br>');
     $('footName').textContent = '© ' + new Date().getFullYear() + ' ' + tx(p, 'name') + '. All rights reserved.';
-    var secs = list(o.sections).filter(function (s) { return s && typeof s === 'object'; });
-    var items = [];
-    secs.forEach(function (s) { s.items = list(s.items).filter(function (it) { return it && typeof it === 'object' && (it.src || it.video); }); items = items.concat(s.items); });
+    // one gallery, newest first: items with a date by date, then those without, in the order they are written
+    // (an older file with `sections` is read too: their items are taken together)
+    var raw = list(o.items);
+    list(o.sections).forEach(function (s) { if (s && typeof s === 'object') raw = raw.concat(list(s.items)); });
+    var key = function (it) { var m = String(it.date == null ? '' : it.date).trim().match(/^(\d{4})(?:[-.\/](\d{1,2}))?/); return m ? +m[1] * 12 + (+m[2] || 1) : -1; };
+    var items = raw.filter(function (it) { return it && typeof it === 'object' && (it.src || it.video); })
+      .map(function (it, i) { return { it: it, i: i, k: key(it) }; })
+      .sort(function (x, y) { return (y.k - x.k) || (x.i - y.i); })
+      .map(function (x) { return x.it; });
     return Promise.all(items.map(probe)).then(function () {
       if (mine !== token) return;
-      $('oMain').innerHTML = secs.length ? secs.map(function (s, i) {
-        var text = esc(tx(s, 'text').trim()).replace(/\n+/g, '<br>');
-        return '<section class="sec" id="' + esc(String(s.id || 'part-' + (i + 1))) + '"><header class="sec-head"><h2>' + esc(tx(s, 'title')) + '</h2>' + (text ? '<p class="sec-note">' + text + '</p>' : '') + '</header>' +
-          '<div class="sec-body">' + (s.items.length ? '<div class="o-rows">' + s.items.map(figure).join('') + '</div>' : '<p class="o-empty">' + esc(ui('empty')) + '</p>') + '</div></section>';
-      }).join('') : '<section class="sec"><div class="sec-body"><p class="o-empty">' + esc(ui('empty')) + '</p></div></section>';
+      $('oMain').innerHTML = '<section class="sec o-all"><div class="sec-body">' + (items.length ? '<div class="o-rows">' + items.map(figure).join('') + '</div>' : '<p class="o-empty">' + esc(ui('empty')) + '</p>') + '</div></section>';
       layAll(); watchClips();
       if (!render.placed) { render.placed = true; var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {} var t = id && $(id); if (t) t.scrollIntoView(); }
     });
@@ -134,13 +145,13 @@
     var shown = false, from = null, onStep = false, timer = 0;
     function hold(on) { var root = document.documentElement, bar = window.innerWidth - root.clientWidth; root.style.overflow = on ? 'hidden' : ''; root.style.paddingRight = on && bar > 0 ? bar + 'px' : ''; }
     function open(b) {
-      var t = b.getAttribute('data-cap') || '', n = b.getAttribute('data-note') || '', clip = b.getAttribute('data-kind') === 'video';
+      var t = b.getAttribute('data-cap') || '', n = b.getAttribute('data-note') || '', mt = b.getAttribute('data-meta') || '', clip = b.getAttribute('data-kind') === 'video';
       clearTimeout(timer);
       if (!shown) { shown = true; from = b; hold(true); try { history.pushState({ lb: 1 }, ''); onStep = true; } catch (e) {} }
       lb.setAttribute('data-kind', clip ? 'video' : 'image');
       if (clip) { img.removeAttribute('src'); vid.poster = b.getAttribute('data-poster') || ''; vid.src = b.getAttribute('data-full'); vid.muted = true; var p = vid.play(); if (p && p.catch) p.catch(function () {}); }
       else { vid.pause(); vid.removeAttribute('src'); img.src = b.getAttribute('data-full'); img.alt = t; }
-      cap.innerHTML = (t ? '<span class="cap-t">' + esc(t) + '</span>' : '') + (n ? '<span class="cap-n">' + esc(n) + '</span>' : '');
+      cap.innerHTML = (t ? '<span class="cap-t">' + esc(t) + '</span>' : '') + (mt ? '<span class="cap-m">' + esc(mt) + '</span>' : '') + (n ? '<span class="cap-n">' + esc(n) + '</span>' : '');
       lb.classList.remove('out'); lb.hidden = false;
       try { x.focus({ preventScroll: true }); } catch (e) {}
     }
