@@ -567,11 +567,15 @@
       cramped = !side && fig.y1 - fig.y0 < 60;
       if (fig.y1 - fig.y0 < 60) fig.y1 = fig.y0 + 60;
 
-      // The unfolded chain. On a wide screen it runs below the text, across the page, on as few lines as give the
-      // letters their full size; otherwise it stands in the figure's own area, usually one word to a line. Captions
-      // go when there is no height for them.
+      // The unfolded chain. Every word has a line of its own wherever that fits, so that every linker crosses from
+      // one line to the next and all of them look alike. It stands in the figure's own area (on a wide screen beside
+      // the text, where the folded figure will be), or else under the text. Only where five lines do not fit do words
+      // share a line (under the text, as few lines as give the letters their full size). Captions go when there is no
+      // height for them.
       var L = null;
-      if (side) L = choose(band, 1, Math.min(nWords, 4), 21, hasNote, false);
+      L = fit(fig, nWords, side ? 21 : 15, hasNote);
+      if (!L && side) L = fit(band, nWords, 21, hasNote);
+      if (!L && side) L = choose(band, 1, Math.min(nWords, 4), 21, hasNote, false);
       if (!L) L = choose(fig, 1, nWords, 15, hasNote, true);
       if (!L && hasNote) L = choose(fig, 1, nWords, 13, false, true);
       if (!L) {
@@ -627,17 +631,13 @@
         up = Math.max(0, Math.min(ri === 0 ? top : rise, ARCH * (x - x0)));
         for (i = ri === 0 ? 0 : words[rw2[0]].a; i < w.a + w.n; i++) { hang = x > x0 ? (2 * unf[i][0] - x0 - x) / (x - x0) : 0; unf[i][1] -= up * (1 - hang * hang); }
         if (ri === n - 1) { if (trail) { x += JOIN * spacing; for (i = N - trail; i < N; i++) { unf[i] = [x, y]; dep[i] = DIN; x += LS * spacing; } } return; }
-        // the linker that ends this line: its residues keep the rhythm of a linker within a line (a word's gap, then
-        // a linker's spacing) as they go round the end of the line and down the far side of the turn, and the bare
-        // backbone carries on from the last of them to the next line. Spread over the whole way round, their spacing
-        // would change with every line's length and every screen's width. (Only a linker too long for the way round
-        // spreads its residues evenly along it, keeping a word's distance at its ends.)
+        // the linker that ends this line: its residues stand at even distances along the way round to the next line
+        // (a linker of very many residues would stand them closer than that; then it keeps a word's distance at its ends)
         var nx = words[rw2[1] + 1], A = w.a + w.n - 1, path = loopPath(x, y, x0, g), pt, at = [0];
-        var tight = (JOIN + LS * (nx.pre - 1) + 2 * JOIN) * spacing <= path.len;
         var ends = nx.pre > 1 ? Math.min(Math.max(path.len / (nx.pre + 1), JOIN * spacing), path.len / 3) : path.len / 2;
         for (i = 1; i <= nx.pre; i++) {
-          at[i] = tight ? (JOIN + LS * (i - 1)) * spacing : nx.pre > 1 ? ends + (path.len - 2 * ends) * (i - 1) / (nx.pre - 1) : ends;
-          pt = onPath(path, 'l', at[i]); unf[A + i] = [pt[0], pt[1]]; dep[A + i] = tight ? Math.max(pt[2], DIN) : pt[2]; zr[A + i] = pt[5];
+          at[i] = nx.pre > 1 ? ends + (path.len - 2 * ends) * (i - 1) / (nx.pre - 1) : ends;
+          pt = onPath(path, 'l', at[i]); unf[A + i] = [pt[0], pt[1]]; dep[A + i] = pt[2]; zr[A + i] = pt[5];
         }
         // What is written under this line keeps to the left of where the path has fallen clear of it (capLim, for
         // each word of the line), with room for the path's sway.
@@ -645,7 +645,7 @@
         for (i = 0; i < path.pts.length; i++) if (path.pts[i].y >= clear) { lim = path.pts[i].x; break; }
         for (kk = rw2[0]; kk <= rw2[1]; kk++) capLim[words[kk].a] = lim - 0.5 * spacing - 4;
         at.push(path.len);
-        for (i = A; i < nx.a; i++) loops[i] = { path: path, from: A, at: at, tight: tight };
+        for (i = A; i < nx.a; i++) loops[i] = { path: path, from: A, at: at };
       });
       // …and every sample of the backbone between them
       UX = []; UY = []; UD = []; UZ = [];
@@ -655,8 +655,7 @@
           // along a loop the samples crowd into the turns, so that the turns stay round
           var wa = onPath(lp.path, 'l', lp.at[i0 - lp.from])[4], wb = onPath(lp.path, 'l', lp.at[i0 - lp.from + 1])[4];
           q = onPath(lp.path, 'w', wa + (wb - wa) * f);
-          // a linker set close to its line keeps a linker's size from the first of its beads, as one within a line does
-          UX.push(q[0]); UY.push(q[1]); UD.push(lp.tight ? Math.max(q[2], dep[i0] + (dep[i1] - dep[i0]) * f) : q[2]); UZ.push(q[5]);
+          UX.push(q[0]); UY.push(q[1]); UD.push(q[2]); UZ.push(q[5]);
         } else {
           UX.push(unf[i0][0] + (unf[i1][0] - unf[i0][0]) * f); UY.push(unf[i0][1] + (unf[i1][1] - unf[i0][1]) * f); UD.push(dep[i0] + (dep[i1] - dep[i0]) * f); UZ.push(zr[i0] + (zr[i1] - zr[i0]) * f);
         }
