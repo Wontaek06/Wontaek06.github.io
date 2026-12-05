@@ -714,7 +714,7 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 .o-main { padding-bottom: clamp(48px, 6vw, 88px); }
 .o-main .sec:first-child { padding-top: clamp(36px, 4.5vw, 56px); }
 .o-year + .o-year { margin-top: clamp(56px, 7vw, 88px); }
-.o-year-h { font-size: clamp(40px, 6vw, 72px); font-weight: 600; letter-spacing: -0.04em; line-height: 1; margin: 0 0 clamp(20px, 3vw, 32px); font-variant-numeric: tabular-nums; }
+.o-year-h { font-family: var(--mono); font-size: clamp(19px, 2.5vw, 32px); font-weight: 400; letter-spacing: 0; color: var(--muted); line-height: 1; margin: 0 0 clamp(16px, 2.2vw, 24px); }
 .o-set { padding: clamp(20px, 2.6vw, 28px) 0; border-top: 1px solid var(--line); scroll-margin-top: 16px; }
 .o-set:last-child { border-bottom: 1px solid var(--line); }
 .o-set-h { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 14px; }
