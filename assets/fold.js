@@ -572,11 +572,35 @@
       return { x: UX.slice(), y: UY.slice(), d: UD.slice(), z: UZ.slice(), u: unf.map(function (a) { return a.slice(); }),
         sp: spacing, rb: rb, sc: scale, fx: fx, fy: fy };
     }
-    function glide(k) {                                        // draw the state k of the way from tw.a to tw.b
-      var a = tw.a, b = tw.b, m, i, l = function (p, q) { return p + (q - p) * k; };
-      for (m = 0; m < M; m++) { UX[m] = l(a.x[m], b.x[m]); UY[m] = l(a.y[m], b.y[m]); UD[m] = l(a.d[m], b.d[m]); UZ[m] = l(a.z[m], b.z[m]); }
-      for (i = 0; i < N; i++) unf[i] = [l(a.u[i][0], b.u[i][0]), l(a.u[i][1], b.u[i][1])];
-      spacing = l(a.sp, b.sp); rb = l(a.rb, b.rb); scale = l(a.sc, b.sc); fx = l(a.fx, b.fx); fy = l(a.fy, b.fy);
+    // A point on its way goes round the text rather than across it: going up (from under the text to beside it) it
+    // moves sideways first and rises late; going down, the other way round. Whatever still passes the text is hidden
+    // behind it (see frame: the text's boxes are cut out of the drawing while the chain moves).
+    function glide(k) {                                        // draw the state k (0 to 1) of the way from tw.a to tw.b
+      var a = tw.a, b = tw.b, m, i, e3 = function (v) { v = clamp01(v); return v * v * (3 - 2 * v); };
+      var early = e3(k / 0.6), late = e3((k - 0.4) / 0.6), l = function (p, q, f) { return p + (q - p) * f; };
+      function xy(ax, ay, bx, by, out, j) {
+        var up = by < ay; out[0][j] = l(ax, bx, up ? early : late); out[1][j] = l(ay, by, up ? late : early);
+      }
+      var o = [UX, UY];
+      for (m = 0; m < M; m++) { xy(a.x[m], a.y[m], b.x[m], b.y[m], o, m); UD[m] = l(a.d[m], b.d[m], e3(k)); UZ[m] = l(a.z[m], b.z[m], e3(k)); }
+      var u = [[], []];
+      for (i = 0; i < N; i++) { xy(a.u[i][0], a.u[i][1], b.u[i][0], b.u[i][1], u, i); unf[i] = [u[0][i], u[1][i]]; }
+      k = e3(k);
+      spacing = l(a.sp, b.sp, k); rb = l(a.rb, b.rb, k); scale = l(a.sc, b.sc, k); fx = l(a.fx, b.fx, k); fy = l(a.fy, b.fy, k);
+    }
+    // the boxes of what is written in the text block (each button on its own), with a margin
+    function textBoxes() {
+      var r = canvas.getBoundingClientRect(), rg = document.createRange(), out = [], pad = 10;
+      if (!textEl) return out;
+      [].forEach.call(textEl.children, function (el) {
+        var list = el.children.length && [].every.call(el.children, function (c) { return /^(A|BUTTON)$/.test(c.tagName); }) ? [].slice.call(el.children) : [el];
+        list.forEach(function (c) {
+          var b;
+          if (c === el) { rg.selectNodeContents(el); b = rg.getBoundingClientRect(); } else b = c.getBoundingClientRect();
+          if (b.width && b.height) out.push([b.left - r.left - pad, b.top - r.top - pad, b.width + 2 * pad, b.height + 2 * pad]);
+        });
+      });
+      return out;
     }
     function layout(moving) {
       var r = canvas.getBoundingClientRect(), i, k;
@@ -726,7 +750,7 @@
       if (side && t) fy += ((tT + tB) / 2 - fy) * 0.45;        // beside the text the bundle sits nearer its level than mid-screen
       fy = Math.max(fig.y0 + half, Math.min(fig.y1 - half, fy));
       ways();
-      if (from) { tw = { a: from, b: snap(), t: performance.now() }; glide(0); } else tw = null;
+      if (from) { tw = { a: from, b: snap(), t: performance.now(), box: textBoxes() }; glide(0); } else tw = null;
     }
 
     // ───────── the way round the text ─────────
@@ -815,7 +839,8 @@
       var time = (now - t0) / 1000, dt = Math.max(0.001, Math.min(0.05, time - lastT)); lastT = time;
       var i, j, d, m;
       if (!UX.length) { requestAnimationFrame(frame); return; }   // nothing has been laid out yet
-      if (tw) { var kt = clamp01((performance.now() - tw.t) / 1000 / TW); glide(1 - Math.pow(1 - kt, 3)); if (kt >= 1) tw = null; }
+      var cut = tw ? tw.box : null;
+      if (tw) { var kt = clamp01((performance.now() - tw.t) / 1000 / TW); glide(kt); if (kt >= 1) tw = null; }
 
       // Scroll position → fold progress, eased so that a wheel notch never jolts the structure.
       if (reduced) { e = target; ev = 0; }
@@ -931,6 +956,11 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       if (cramped) { if (opts.onProgress) opts.onProgress(e, false); requestAnimationFrame(frame); return; }
+      if (cut && cut.length) {                                // while the chain moves, nothing of it is drawn over the text
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H);
+        cut.forEach(function (c) { ctx.rect(c[0] + c[2], c[1], -c[2], c[3]); });
+        ctx.clip('evenodd');
+      }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
       // Annotation track under the unfolded sequence: what each stretch of letters spells.
@@ -1060,6 +1090,7 @@
           ctx.globalAlpha = 1;
         }
       }
+      if (cut && cut.length) ctx.restore();
       if (over && !dragging) pick();                              // the picture moves under a pointer at rest, too
       if (opts.onProgress) opts.onProgress(e, true);          // how far the fold has come, and that the figure is drawn
       requestAnimationFrame(frame);
