@@ -342,8 +342,8 @@
       .sort(function (p, q) { return (q.k - p.k) || (p.i - q.i); });
     posts.forEach(function (p, n) {
       list(p.x.media).forEach(function (it) {
-        if (it && typeof it === 'object' && it.strip === true && (it.src || it.poster) && pick.length < 3)
-          pick.push({ f: it.src || it.poster, t: tx(it, 'caption') || tx(p.x, 'title'), id: String(p.x.id || 'note-' + (posts.length - n)) });
+        if (it && typeof it === 'object' && it.strip === true && (it.thumb || it.src || it.poster) && pick.length < 3)
+          pick.push({ f: it.thumb || it.src || it.poster, t: tx(it, 'caption') || tx(p.x, 'title'), id: String(p.x.id || 'note-' + (posts.length - n)) });
       });
     });
     sec.hidden = false;

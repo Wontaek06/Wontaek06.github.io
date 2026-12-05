@@ -14,7 +14,7 @@
 #       - src: images/outside/파일이름.jpg
 #       - video: videos/outside/파일이름.mp4     (몇 초짜리, 소리 없이 반복 재생)
 #
-# 메인 페이지 띠에는 `strip: true`를 적은 사진만 최대 3장 나오고, 누르면 그 글로 갑니다. 하나도 없으면 제목과 '더 보기'만 보입니다.
+# 메인 페이지 띠에는 `strip: true`를 적은 사진만 최대 3장 나오고, 누르면 그 글로 갑니다. 하나도 없으면 제목과 '더 보기'만 보입니다. 띠에서 사진의 일부만 보이게 하려면 `thumb:`에 잘라 둔 사진을 적습니다.
 # ─────────────────────────────────────────────────────────────
 
 # 제목 아래에 소개 문장을 두고 싶을 때만 적습니다. 비우면 나오지 않습니다.
@@ -39,6 +39,14 @@ posts:
     title: Summer 2026
     title_ko: 2026년 여름
     media:
+      - src: images/outside/2026-08-golden-gate.jpg
+        strip: true
+        thumb: images/outside/2026-08-golden-gate-thumb.jpg
+      - src: images/outside/2026-08-google.jpg
+        strip: true
+        thumb: images/outside/2026-08-google-thumb.jpg
+      - src: images/outside/2026-08-street.jpg
+        strip: true
       - src: images/outside/2026-08-meta.jpg
       - video: videos/outside/2026-08-clip-2.mp4
         poster: images/outside/2026-08-clip-2-poster.jpg
