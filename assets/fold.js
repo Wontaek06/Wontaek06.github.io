@@ -30,6 +30,7 @@
   var NOTE = '"IBM Plex Mono", "Pretendard Variable", Pretendard, ui-monospace, sans-serif';   // captions: Hangul falls through to Pretendard
   // where the page sets the text beside the figure rather than above it (the same widths as style.css)
   var WIDE = '(min-width: 1200px), (min-width: 560px) and (max-height: 500px)';
+  var H1_MAX = 116;                       // the largest the name grows to there (style.css, .hero-text h1)
   var SAFE_TOP = 56, SAFE_BOTTOM = 140;   // kept clear at the top and the foot of the first screen when the page does not say (opts.clear)
   var SUB = 6;                            // tube pieces per residue (an even number)
   var STAGGER = 0.55;                     // how far the C-terminus lags behind the N-terminus while folding
@@ -550,21 +551,37 @@
         soft(clamp01(l / (1.5 * path.bend))) * soft(clamp01((path.len - l) / (1.5 * path.bend))) * (0.6 + 0.4 * z), l, pts[k - 1].w + (pts[k].w - pts[k - 1].w) * t, z];
     }
     // the text block's children as they will stand once settled (the text slides into place as the page opens):
-    // [right, bottom] of what is written in each, from the top down, in the canvas's own coordinates
+    // [right, bottom] of what is written in each, from the top down, in the canvas's own coordinates, and whether it is
+    // the name or comes after it
     function settled() {
-      var r = canvas.getBoundingClientRect(), rg = document.createRange(), out = [], i, el, kr, bx, op, opr;
+      var r = canvas.getBoundingClientRect(), rg = document.createRange(), out = [], i, el, kr, bx, op, opr, seen = 0;
       for (i = 0; i < textEl.children.length; i++) {
         el = textEl.children[i]; rg.selectNodeContents(el); kr = rg.getBoundingClientRect();
         if (!kr.width || !kr.height) continue;
         bx = el.getBoundingClientRect(); op = el.offsetParent; opr = op ? op.getBoundingClientRect() : null;
+        seen = el.tagName === 'H1' ? 2 : seen ? 1 : 0;
         out.push([kr.right - r.left - (opr ? bx.left - (opr.left + op.clientLeft + el.offsetLeft) : 0),
-          kr.bottom - r.top - (opr ? bx.top - (opr.top + op.clientTop + el.offsetTop) : 0)]);
+          kr.bottom - r.top - (opr ? bx.top - (opr.top + op.clientTop + el.offsetTop) : 0), seen]);
       }
       return out;
     }
-    function layout() {
+    // When the window changes size the chain glides from where it is drawn to its new place and size rather than
+    // jumping there (most of all where it moves from under the text to beside it). `tw` holds the two and the start.
+    var tw = null, TW = 0.7;
+    function snap() {
+      return { x: UX.slice(), y: UY.slice(), d: UD.slice(), z: UZ.slice(), u: unf.map(function (a) { return a.slice(); }),
+        sp: spacing, rb: rb, sc: scale, fx: fx, fy: fy };
+    }
+    function glide(k) {                                        // draw the state k of the way from tw.a to tw.b
+      var a = tw.a, b = tw.b, m, i, l = function (p, q) { return p + (q - p) * k; };
+      for (m = 0; m < M; m++) { UX[m] = l(a.x[m], b.x[m]); UY[m] = l(a.y[m], b.y[m]); UD[m] = l(a.d[m], b.d[m]); UZ[m] = l(a.z[m], b.z[m]); }
+      for (i = 0; i < N; i++) unf[i] = [l(a.u[i][0], b.u[i][0]), l(a.u[i][1], b.u[i][1])];
+      spacing = l(a.sp, b.sp); rb = l(a.rb, b.rb); scale = l(a.sc, b.sc); fx = l(a.fx, b.fx); fy = l(a.fy, b.fy);
+    }
+    function layout(moving) {
       var r = canvas.getBoundingClientRect(), i, k;
       if (r.width < 2 || r.height < 2) return;                 // not on screen yet: keep what there is
+      var from = moving && !reduced && UX.length === M && unf.length === N ? snap() : null;
       W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
       var cw = Math.round(W * dpr), ch = Math.round(H * dpr);
       if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
@@ -576,7 +593,9 @@
       // beside the text the folded figure may reach a little past the frame, towards the edge of a wide screen
       var right = W - gut + Math.min(100, gut - edge), side = right - tR - 28 >= 200 && (!window.matchMedia || matchMedia(WIDE).matches);
       // the figure's own area (beside the text when there is room there, otherwise below it), and the band below the text
-      var fig = side ? { x0: tR + 28, x1: right, y0: ST + 10, y1: H - SB - 10 } : { x0: gut, x1: W - gut, y0: Math.max(ST, tB) + 14, y1: H - SB - 8 };
+      // (under the text, a gap that reads as a gap: the buttons are the last thing there)
+      var gap = W < 600 ? 14 : 44;
+      var fig = side ? { x0: tR + 28, x1: right, y0: ST + 10, y1: H - SB - 10 } : { x0: gut, x1: W - gut, y0: Math.max(ST, tB) + gap, y1: H - SB - 8 };
       var band = { x0: gut, x1: W - gut, y0: Math.max(ST, tB) + 26, y1: H - SB - 8 };
       // a screen so low that the text leaves no room under it shows the text alone
       cramped = !side && fig.y1 - fig.y0 < 60;
@@ -589,17 +608,27 @@
       // height for them.
       // On a wide screen the lines may also stand under the name, beside the shorter lines of text below it, where
       // they can be larger (the area that gives the largest letters wins).
+      // On a wide screen the name grows with the width of the window (style.css: up to H1_MAX), and the text under it
+      // moves down. The lines are set as though it had grown already, so that widening the window only ever gives
+      // them more room, never less: their letters only grow with it, or stay as they are.
+      var h1 = side && textEl ? textEl.querySelector('h1') : null, grow = 0;
+      if (h1) { var fs = parseFloat(getComputedStyle(h1).fontSize) || H1_MAX; grow = Math.max(0, (H1_MAX / fs - 1) * h1.getBoundingClientRect().height); }
       var L = fit(fig, nWords, side ? 21 : 15, hasNote), ink = side && textEl ? settled() : [];
+      var tL = t ? t.left - r.left : gut, wider = h1 ? H1_MAX / (parseFloat(getComputedStyle(h1).fontSize) || H1_MAX) : 1;
+      for (k = 0; k < ink.length; k++) if (h1 && ink[k][2] >= 1) {
+        ink[k][1] += grow;
+        if (ink[k][2] === 2) ink[k][0] = tL + (ink[k][0] - tL) * wider;   // the name itself also grows wider
+      }
       for (k = 0; k < ink.length - 1; k++) {
         var reach2 = -1e9, c2, k2;
         for (k2 = k + 1; k2 < ink.length; k2++) reach2 = Math.max(reach2, ink[k2][0]);
-        c2 = fit({ x0: reach2 + 40, x1: right, y0: ink[k][1] + 24, y1: fig.y1 }, nWords, 21, hasNote);
+        c2 = fit({ x0: reach2 + 48, x1: right, y0: ink[k][1] + 28, y1: fig.y1 }, nWords, 21, hasNote);
         if (c2 && (!L || c2.sp > L.sp * 1.02)) L = c2;
       }
       // …and on a screen only just wide enough for the figure beside the text, under the text as on a narrower one,
       // as long as the letters are larger there: so that widening the window never makes them suddenly smaller
       if (side) {
-        var under = fit({ x0: gut, x1: W - gut, y0: Math.max(ST, tB) + 14, y1: H - SB - 8 }, nWords, 15, hasNote);
+        var under = fit({ x0: gut, x1: W - gut, y0: Math.max(ST, tB + grow) + gap, y1: H - SB - 8 }, nWords, 15, hasNote);
         if (under && (!L || L.sp < under.sp * 0.98)) L = under;
       }
       if (!L && side) L = fit(band, nWords, 21, hasNote);
@@ -697,6 +726,7 @@
       if (side && t) fy += ((tT + tB) / 2 - fy) * 0.45;        // beside the text the bundle sits nearer its level than mid-screen
       fy = Math.max(fig.y0 + half, Math.min(fig.y1 - half, fy));
       ways();
+      if (from) { tw = { a: from, b: snap(), t: performance.now() }; glide(0); } else tw = null;
     }
 
     // ───────── the way round the text ─────────
@@ -785,6 +815,7 @@
       var time = (now - t0) / 1000, dt = Math.max(0.001, Math.min(0.05, time - lastT)); lastT = time;
       var i, j, d, m;
       if (!UX.length) { requestAnimationFrame(frame); return; }   // nothing has been laid out yet
+      if (tw) { var kt = clamp01((performance.now() - tw.t) / 1000 / TW); glide(1 - Math.pow(1 - kt, 3)); if (kt >= 1) tw = null; }
 
       // Scroll position → fold progress, eased so that a wheel notch never jolts the structure.
       if (reduced) { e = target; ev = 0; }
@@ -1075,7 +1106,7 @@
     });
     canvas.addEventListener('pointerleave', function () { over = false; pointer = null; tip.style.opacity = 0; });
     window.addEventListener('scroll', progress, { passive: true });
-    window.addEventListener('resize', function () { layout(); progress(); });
+    window.addEventListener('resize', function () { layout(true); progress(); });
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (en) { visible = en[0].isIntersecting; }).observe(hero);
     }
