@@ -30,6 +30,11 @@ posts:
     media:
       - video: videos/outside/2026-11-mural-clip.mp4
         poster: images/outside/2026-11-mural-clip-poster.jpg
+  - date: 2026-11
+    title: My drawing
+    title_ko: 직접 그린 그림
+    media:
+      - src: images/outside/2026-11-drawing-1.jpg
   - date: 2026-08
     title: Summer 2026
     title_ko: 2026년 여름

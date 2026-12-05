@@ -71,7 +71,9 @@
       var sum = 0, q, h, fill = true;
       for (q = a; q <= b; q++) sum += rs[q];
       h = (W - (b - a) * gap) / sum;
-      if (n === 1 && h > H * 2.2) { h = H * 2.2; fill = false; }
+      // a single picture: on a phone it fills the width unless it would stand taller than most of the screen
+      var cap = W < 600 ? Math.max(H * 2.2, (window.innerHeight || 700) * 0.8) : H * 2.2;
+      if (n === 1 && h > cap) { h = cap; fill = false; }
       return { a: a, b: b, h: h, fill: fill, cost: Math.pow(Math.log(h / H), 2) * (h > H ? 1.4 : 1) + 0.04 };
     }
     (function go(a, lines, cost) {
