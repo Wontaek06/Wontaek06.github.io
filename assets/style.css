@@ -85,7 +85,7 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
 ::selection { background: var(--ink); color: var(--bg); }
 .mono { font-family: var(--mono); }
 /* wherever the monospaced face is used, its zero is the plain one (no dot inside) */
-.mono, .label, .tags, .msa, .ph-box span, .foot-base, .load-error { font-feature-settings: "ss04"; }
+.mono, .label, .tags, .msa, .ph-box span, .foot-base, .load-error, .yr, .o-year-h { font-feature-settings: "ss04"; }
 
 /* ───────── Glass: only for things that float above the page ───────── */
 .glass {
