@@ -61,11 +61,11 @@
   // has the same height, and every line fills the width. Of all the ways to divide the pictures (in their order) over
   // lines, the one whose lines come closest to a comfortable height is kept. A note of a single picture keeps it
   // about the size of the pictures in other notes and leaves the rest of the width.
-  var GAP = 12;
+  var GAP = 18;
   function lay(g) {
     var figs = [].slice.call(g.children), n = figs.length, W = g.getBoundingClientRect().width - 0.5, best = null;
     if (!n || W < 60) return;
-    var gap = W < 600 ? 8 : GAP, H = W < 800 ? Math.max(140, W * 0.42) : 240;
+    var gap = W < 600 ? 12 : GAP, H = W < 800 ? Math.max(140, W * 0.42) : 240;
     var rs = figs.map(function (f) { return parseFloat(f.style.getPropertyValue('--r')) || 4 / 3; });
     function line(a, b) {
       var sum = 0, q, h, fill = true;
