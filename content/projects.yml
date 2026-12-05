@@ -30,6 +30,10 @@ items:
       - label: Introduction page
         label_ko: 소개 페이지
         url: https://wontaek06.github.io/metabowlight-intro/
+      - label: Introduction video
+        label_ko: 소개 영상
+        url: https://youtube.com/shorts/GA07rbbp3u4
+        url_ko: https://youtube.com/shorts/o65wM_NdiH0
     tags: [Gut–brain axis, Metabolites, Digital health]
     tags_ko: [장-뇌 축, 대사체, 디지털 헬스]
     images: []

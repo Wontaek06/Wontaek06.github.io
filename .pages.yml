@@ -45,6 +45,7 @@ components:
       - { name: label, label: 버튼 이름 (영어), type: string }
       - { name: label_ko, label: 버튼 이름 (한국어), type: string }
       - { name: url, label: 주소, type: string }
+      - { name: url_ko, label: 한국어판 주소 (선택), type: string, description: "한국어 화면에서만 다른 주소로 연결하려면 적습니다 (예: 한국어판 영상). 비워 두면 위 주소로 연결됩니다." }
   points:
     label: 세부 항목
     type: object

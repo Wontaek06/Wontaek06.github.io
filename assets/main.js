@@ -113,9 +113,10 @@
   // Links to other pages and documents attached to an entry (a PDF, a poster, a certificate). Both open in a new tab.
   function docs(files, links) {
     var out = list(links).map(function (l) {
-      if (!l || !l.url) return '';
-      var name = tx(l, 'label') || String(l.url).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-      return '<li><a class="doc" href="' + esc(l.url) + '" target="_blank" rel="noopener"><span>' + esc(name) + '</span>' + ARROW + '</a></li>';
+      var to = tx(l, 'url');           // url_ko, when given, is used on the Korean page
+      if (!to) return '';
+      var name = tx(l, 'label') || to.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+      return '<li><a class="doc" href="' + esc(to) + '" target="_blank" rel="noopener"><span>' + esc(name) + '</span>' + ARROW + '</a></li>';
     }).join('') + list(files).map(function (d) {
       var to = d && (d.file || d.url); if (!to) return '';
       var name = tx(d, 'label') || fileName(to);
@@ -323,7 +324,7 @@
     var btns = [];
     if (p.resume) btns.push('<a class="btn primary" href="' + esc(src(p.resume)) + '" target="_blank" rel="noopener">' + esc(ui('resume')) + ARROW + '</a>');
     list(p.links).forEach(function (l) {
-      if (l && l.url) btns.push('<a class="btn" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(tx(l, 'label')) + ARROW + '</a>');
+      if (tx(l, 'url')) btns.push('<a class="btn" href="' + esc(tx(l, 'url')) + '" target="_blank" rel="noopener">' + esc(tx(l, 'label')) + ARROW + '</a>');
     });
     $('heroLinks').innerHTML = btns.join('') + (p.email ? '<a class="btn" href="mailto:' + esc(p.email) + '">' + esc(ui('email')) + '</a>' : '');
     $('footLinks').innerHTML = btns.join('');
