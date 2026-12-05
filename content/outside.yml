@@ -22,53 +22,19 @@ intro: ""
 intro_ko: ""
 
 posts:
-  - date: 2026-11
-    title: Sample note 4
-    title_ko: 예시 글 4
-    place: City, Country
-    place_ko: 도시, 나라
-    text: |
-      A sample note. Replace it with a real one.
-    text_ko: |
-      예시 글입니다. 실제 근황으로 바꿔 주세요.
-    media:
-      - src: images/outside/abroad-1.jpg
-      - src: images/outside/abroad-2.jpg
-      - src: images/outside/abroad-5.jpg
-
   - date: 2026-08
-    title: Sample note 3
-    title_ko: 예시 글 3
-    text: |
-      A sample note. Replace it with a real one.
-    text_ko: |
-      예시 글입니다. 실제 근황으로 바꿔 주세요.
+    title: Summer 2026
+    title_ko: 2026년 여름
     media:
-      - video: videos/outside/abroad-clip-1.mp4
-        poster: images/outside/abroad-clip-1-poster.jpg
-      - src: images/outside/hobby-1.jpg
-
-  - date: 2026-05
-    title: Sample note 2
-    title_ko: 예시 글 2
-    place: City, Country
-    place_ko: 도시, 나라
-    text: |
-      A sample note. Replace it with a real one.
-    text_ko: |
-      예시 글입니다. 실제 근황으로 바꿔 주세요.
-    media:
-      - src: images/outside/abroad-3.jpg
-
-  - date: 2026-02
-    title: Sample note 1
-    title_ko: 예시 글 1
-    text: |
-      A sample note. Replace it with a real one.
-    text_ko: |
-      예시 글입니다. 실제 근황으로 바꿔 주세요.
-    media:
-      - src: images/outside/hobby-2.jpg
-      - video: videos/outside/hobby-clip-1.mp4
-        poster: images/outside/hobby-clip-1-poster.jpg
-      - src: images/outside/hobby-3.jpg
+      - src: images/outside/2026-08-meta.jpg
+      - video: videos/outside/2026-08-clip-2.mp4
+        poster: images/outside/2026-08-clip-2-poster.jpg
+      - src: images/outside/2026-08-dinner.jpg
+      - video: videos/outside/2026-08-clip-1.mp4
+        poster: images/outside/2026-08-clip-1-poster.jpg
+      - src: images/outside/2026-08-market-flowers.jpg
+        strip: true
+      - src: images/outside/2026-08-market-peaches.jpg
+        strip: true
+      - src: images/outside/2026-08-market-berries.jpg
+        strip: true
