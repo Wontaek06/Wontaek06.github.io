@@ -135,7 +135,7 @@
         var text = String(tx(x, 'text')).trim().split(/\n+/).filter(Boolean).map(function (t) { return '<p class="prose">' + esc(t) + '</p>'; }).join('');
         var place = tx(x, 'place').trim();
         return '<article class="row o-post" id="' + esc(String(x.id || 'note-' + (posts.length - i))) + '"><div class="row-date mono"><span>' + esc(when(x.date)) + '</span></div><div class="row-main">' +
-          '<h3>' + esc(tx(x, 'title')) + '</h3>' + (place ? '<p class="row-meta mono">' + esc(place) + '</p>' : '') + text +
+          (tx(x, 'title').trim() ? '<h3>' + esc(tx(x, 'title')) + '</h3>' : '') + (place ? '<p class="row-meta mono">' + esc(place) + '</p>' : '') + text +
           (x.media.length ? '<div class="o-rows">' + x.media.map(figure).join('') + '</div>' : '') + '</div></article>';
       }).join('') + '</div>' : '<p class="o-empty">' + esc(ui('empty')) + '</p>') + '</div></section>';
       layAll(); watchClips();
