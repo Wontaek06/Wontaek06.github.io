@@ -117,6 +117,7 @@
     [].forEach.call(document.querySelectorAll('[data-lang]'), function (b) { var on = b.getAttribute('data-lang') === lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     ['backTop', 'backBottom'].forEach(function (id) { $(id).innerHTML = '<span aria-hidden="true">←</span> ' + esc(ui('back')); });
     $('oIntro').innerHTML = esc(tx(o, 'intro').trim()).replace(/\n+/g, '<br>');
+    $('oIntro').hidden = !tx(o, 'intro').trim();
     $('footName').textContent = '© ' + new Date().getFullYear() + ' ' + tx(p, 'name') + '. All rights reserved.';
     // notes, newest first: those with a date by date, then those without, in the order they are written
     var key = function (x) { var m = String(x.date == null ? '' : x.date).trim().match(/^(\d{4})(?:[-.\/](\d{1,2}))?/); return m ? +m[1] * 12 + (+m[2] || 1) : -1; };

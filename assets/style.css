@@ -709,6 +709,7 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 .o-top { max-width: var(--wide); margin: 0 auto; padding: 22px var(--gutter) 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .o-title { max-width: var(--wide); margin: 0 auto; padding: clamp(40px, 5.5vw, 76px) var(--gutter) 0; }
 .o-title h1 { font-size: clamp(32px, 4.2vw, 54px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.12; }
+.sec-note[hidden] { display: none; }
 .o-title .sec-note { margin-top: 18px; font-size: 15.5px; max-width: 36em; }
 .o-main { padding-bottom: clamp(48px, 6vw, 88px); }
 .o-main .sec:first-child { padding-top: clamp(36px, 4.5vw, 56px); }

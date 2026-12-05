@@ -347,6 +347,7 @@
     if (!pick.length) return;
     $('outsideMore').innerHTML = esc(ui('more')) + ' <span aria-hidden="true">→</span>';
     $('outsideNote').innerHTML = esc(tx(o, 'intro').trim()).replace(/\n+/g, '<br>');
+    $('outsideNote').hidden = !tx(o, 'intro').trim();
     $('outsideBody').innerHTML = '<div class="out-strip">' + pick.map(function (im) {
       var cap = esc(tx(im, 'caption')), note = esc(tx(im, 'note')), f = esc(src(im.src));
       return '<figure class="out-fig" style="--r:' + (shapes[im.src] || 4 / 3).toFixed(4) + '"><button type="button" class="shot-btn" data-full="' + f + '" data-cap="' + cap + '" data-note="' + note + '">' +
