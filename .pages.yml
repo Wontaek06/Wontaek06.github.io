@@ -318,7 +318,7 @@ content:
           - { name: date, label: 날짜 (YYYY-MM), type: string }
 
   - name: outside
-    label: 연구 밖에서 (근황 글)
+    label: 연구실 밖에서 (근황 글)
     type: file
     path: content/outside.yml
     fields:
