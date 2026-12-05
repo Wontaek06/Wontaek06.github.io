@@ -711,7 +711,9 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 .o-title h1 { font-size: clamp(32px, 4.2vw, 54px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.12; }
 .o-title .sec-note { margin-top: 18px; font-size: 15.5px; max-width: 36em; }
 .o-main { padding-bottom: clamp(48px, 6vw, 88px); }
-.o-main .sec:first-child { padding-top: clamp(40px, 5vw, 64px); }
+.o-main .sec:first-child { padding-top: clamp(36px, 4.5vw, 56px); }
+.o-post .o-rows { margin-top: 20px; }
+.o-post .row-meta + .prose, .o-post h3 + .prose { margin-top: 14px; }
 .o-fig { flex: none; width: calc(var(--r, 1.333) * 200px); min-width: 0; max-width: 100%; margin: 0; }   /* outside.js sets each width: the lines are worked out like the ones in an entry */
 .o-fig .shot-btn { position: relative; }
 .o-fig img, .o-fig video { display: block; width: 100%; height: auto; aspect-ratio: var(--r, 1.333); object-fit: cover; transition: transform 0.9s var(--ease); background: transparent; }

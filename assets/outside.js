@@ -37,13 +37,13 @@
     });
   }
 
-  // "2026-07" → "Jul 2026" / "2026년 7월"; a bare year stays a year; anything else is shown as written
+  // "2026-07" → "Jul 2026" / "2026.07", as dates are written on the rest of the site; a bare year stays a year; anything else is shown as written
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function when(d) {
     var m = String(d == null ? '' : d).trim().match(/^(\d{4})(?:[-.\/](\d{1,2}))?$/);
     if (!m) return String(d == null ? '' : d).trim();
     if (!m[2] || +m[2] < 1 || +m[2] > 12) return m[1];
-    return lang === 'ko' ? m[1] + '년 ' + (+m[2]) + '월' : MON[+m[2] - 1] + ' ' + m[1];
+    return lang === 'ko' ? m[1] + '.' + ('0' + (+m[2])).slice(-2) : MON[+m[2] - 1] + ' ' + m[1];
   }
 
   function figure(it) {
@@ -65,13 +65,13 @@
   function lay(g) {
     var figs = [].slice.call(g.children), n = figs.length, W = g.getBoundingClientRect().width - 0.5, best = null;
     if (!n || W < 60) return;
-    var gap = W < 600 ? 10 : GAP, H = W < 600 ? Math.max(130, W * 0.5) : W < 1000 ? 200 : 230;
+    var gap = W < 600 ? 10 : GAP, H = W < 800 ? Math.max(120, W * 0.38) : 210;
     var rs = figs.map(function (f) { return parseFloat(f.style.getPropertyValue('--r')) || 4 / 3; });
     function line(a, b) {
       var sum = 0, q, h, cost, fill = true;
       for (q = a; q <= b; q++) sum += rs[q];
       h = (W - (b - a) * gap) / sum;
-      if (h > H * 1.7) { if (b === n - 1 || b === a) { h = Math.min(h, H * (b === a && rs[a] >= 1 ? 1.7 : 1.15)); fill = false; cost = 0.3 + (b === n - 1 ? 0 : 1); } else cost = 9; }
+      if (h > H * (b === a && rs[a] >= 1 ? 1.9 : 1.7)) { if (b === n - 1 || b === a) { h = Math.min(h, H * (b === a && rs[a] >= 1 ? 1.9 : 1.15)); fill = false; cost = 0.3 + (b === n - 1 ? 0 : 1); } else cost = 9; }
       if (cost == null) cost = Math.pow(Math.log(h / H), 2) * (h < H ? 1.6 : 1);
       return { a: a, b: b, h: h, fill: fill, cost: cost + 0.02 };
     }
@@ -118,18 +118,23 @@
     ['backTop', 'backBottom'].forEach(function (id) { $(id).innerHTML = '<span aria-hidden="true">←</span> ' + esc(ui('back')); });
     $('oIntro').innerHTML = esc(tx(o, 'intro').trim()).replace(/\n+/g, '<br>');
     $('footName').textContent = '© ' + new Date().getFullYear() + ' ' + tx(p, 'name') + '. All rights reserved.';
-    // one gallery, newest first: items with a date by date, then those without, in the order they are written
-    // (an older file with `sections` is read too: their items are taken together)
-    var raw = list(o.items);
-    list(o.sections).forEach(function (s) { if (s && typeof s === 'object') raw = raw.concat(list(s.items)); });
-    var key = function (it) { var m = String(it.date == null ? '' : it.date).trim().match(/^(\d{4})(?:[-.\/](\d{1,2}))?/); return m ? +m[1] * 12 + (+m[2] || 1) : -1; };
-    var items = raw.filter(function (it) { return it && typeof it === 'object' && (it.src || it.video); })
-      .map(function (it, i) { return { it: it, i: i, k: key(it) }; })
-      .sort(function (x, y) { return (y.k - x.k) || (x.i - y.i); })
-      .map(function (x) { return x.it; });
-    return Promise.all(items.map(probe)).then(function () {
+    // notes, newest first: those with a date by date, then those without, in the order they are written
+    var key = function (x) { var m = String(x.date == null ? '' : x.date).trim().match(/^(\d{4})(?:[-.\/](\d{1,2}))?/); return m ? +m[1] * 12 + (+m[2] || 1) : -1; };
+    var posts = list(o.posts).filter(function (x) { return x && typeof x === 'object'; })
+      .map(function (x, i) { x.media = list(x.media).filter(function (it) { return it && typeof it === 'object' && (it.src || it.video); }); return { x: x, i: i, k: key(x) }; })
+      .sort(function (p, q) { return (q.k - p.k) || (p.i - q.i); })
+      .map(function (p) { return p.x; });
+    var media = [];
+    posts.forEach(function (x) { media = media.concat(x.media); });
+    return Promise.all(media.map(probe)).then(function () {
       if (mine !== token) return;
-      $('oMain').innerHTML = '<section class="sec o-all"><div class="sec-body">' + (items.length ? '<div class="o-rows">' + items.map(figure).join('') + '</div>' : '<p class="o-empty">' + esc(ui('empty')) + '</p>') + '</div></section>';
+      $('oMain').innerHTML = '<section class="sec o-all"><div class="sec-body">' + (posts.length ? '<div class="rows">' + posts.map(function (x, i) {
+        var text = String(tx(x, 'text')).trim().split(/\n+/).filter(Boolean).map(function (t) { return '<p class="prose">' + esc(t) + '</p>'; }).join('');
+        var place = tx(x, 'place').trim();
+        return '<article class="row o-post" id="' + esc(String(x.id || 'note-' + (posts.length - i))) + '"><div class="row-date mono"><span>' + esc(when(x.date)) + '</span></div><div class="row-main">' +
+          '<h3>' + esc(tx(x, 'title')) + '</h3>' + (place ? '<p class="row-meta mono">' + esc(place) + '</p>' : '') + text +
+          (x.media.length ? '<div class="o-rows">' + x.media.map(figure).join('') + '</div>' : '') + '</div></article>';
+      }).join('') + '</div>' : '<p class="o-empty">' + esc(ui('empty')) + '</p>') + '</div></section>';
       layAll(); watchClips();
       if (!render.placed) { render.placed = true; var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {} var t = id && $(id); if (t) t.scrollIntoView(); }
     });

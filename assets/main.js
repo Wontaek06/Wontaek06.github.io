@@ -335,9 +335,11 @@
   // the pictures marked `strip: true` in content/outside.yml, or else the first three photos.
   function renderOutside() {
     var o = DATA.outside || {}, all = [], sec = $('outside');
-    var raw = list(o.items);
-    list(o.sections).forEach(function (s) { raw = raw.concat(list(s && s.items)); });
-    raw.forEach(function (it) { if (it && it.src) all.push(it); });
+    // the photos of the notes, newest note first
+    list(o.posts).filter(function (x) { return x && typeof x === 'object'; })
+      .map(function (x, i) { return { x: x, i: i, k: sortKey(x.date) }; })
+      .sort(function (p, q) { return (q.k - p.k) || (p.i - q.i); })
+      .forEach(function (p) { list(p.x.media).forEach(function (it) { if (it && typeof it === 'object' && it.src) all.push(it); }); });
     var pick = all.filter(function (it) { return it.strip === true; });
     if (!pick.length) pick = all;
     pick = pick.slice(0, 3);
