@@ -1,0 +1,184 @@
+// The page of photos and short clips from outside the lab (outside.html). What it shows is in content/outside.yml;
+// this file normally never needs touching. It shares the look, the language and the theme with the main page.
+(function () {
+  var DATA = {}, lang = 'en', token = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function tx(o, f) { if (!o) return ''; var k = o[f + '_ko']; return String((lang === 'ko' && k) ? k : (o[f] == null ? '' : o[f])); }
+  function ui(k) { return (window.I18N[lang] && window.I18N[lang][k]) || window.I18N.en[k] || k; }
+  function list(v) { return Array.isArray(v) ? v : []; }
+  function src(u) { u = String(u || '').trim(); return /^(https?:|data:)/.test(u) ? u : u.replace(/^\/+/, ''); }
+
+  function load(name, optional) {
+    return fetch('content/' + name + '.yml', { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok && optional) return '';
+      if (!r.ok) throw new Error('content/' + name + '.yml — HTTP ' + r.status);
+      return r.text();
+    }).then(function (t) {
+      if (!window.jsyaml) throw new Error('assets/js-yaml.min.js did not load. Please reload the page.');
+      try { var d = window.jsyaml.load(t); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; }
+      catch (err) { throw new Error('content/' + name + '.yml — ' + (err.reason || err.message) + (err.mark ? ' (line ' + (err.mark.line + 1) + ')' : '')); }
+    });
+  }
+
+  // The shape (width over height) of a picture or clip, before the page is drawn, so that nothing moves as they arrive.
+  // A clip is measured by its first-frame picture (poster) when it has one. Whatever is slow is given 4 seconds.
+  var shapes = {};
+  function probe(it) {
+    var key = it.video ? it.video : it.src, pic = it.src || it.poster;
+    if (!key) return Promise.resolve();
+    return new Promise(function (done) {
+      var t = setTimeout(done, 4000), el;
+      function got(w, h) { if (w > 0 && h > 0) shapes[key] = w / h; clearTimeout(t); done(); }
+      if (pic) { el = new Image(); el.onload = function () { got(el.naturalWidth, el.naturalHeight); }; el.onerror = function () { clearTimeout(t); done(); }; el.src = src(pic); }
+      else { el = document.createElement('video'); el.preload = 'metadata'; el.muted = true; el.onloadedmetadata = function () { got(el.videoWidth, el.videoHeight); }; el.onerror = function () { clearTimeout(t); done(); }; el.src = src(it.video); }
+    });
+  }
+
+  function figure(it) {
+    var cap = esc(tx(it, 'caption')), note = esc(tx(it, 'note')), r = shapes[it.video || it.src] || (it.video ? 16 / 9 : 4 / 3);
+    var text = (cap || note) ? '<figcaption>' + (cap ? '<span class="cap-t">' + cap + '</span>' : '') + (note ? '<span class="cap-n">' + note + '</span>' : '') + '</figcaption>' : '';
+    var media;
+    if (it.video) {
+      media = '<video muted loop playsinline preload="metadata"' + (it.poster ? ' poster="' + esc(src(it.poster)) + '"' : '') + ' src="' + esc(src(it.video)) + '" aria-label="' + (cap || esc(ui('video'))) + '"></video>';
+    } else media = '<img loading="lazy" src="' + esc(src(it.src)) + '" alt="' + cap + '">';
+    return '<figure class="o-fig" style="--r:' + r.toFixed(4) + '"><button type="button" class="shot-btn" data-kind="' + (it.video ? 'video' : 'image') + '" data-full="' + esc(src(it.video || it.src)) + '"' +
+      (it.poster ? ' data-poster="' + esc(src(it.poster)) + '"' : '') + ' data-cap="' + cap + '" data-note="' + note + '"' + (it.video ? ' aria-label="' + (cap || esc(ui('video'))) + '"' : '') + '>' + media + '</button>' + text + '</figure>';
+  }
+
+  // Pictures are set in lines like words in a justified paragraph: every picture of a line has the same height and the
+  // width its own shape gives it, and a line fills the width. Of all the ways to divide the pictures (in their order)
+  // over lines, the one whose lines come closest to a comfortable height is kept. A last line that would have to stand
+  // far too tall to fill the width (one upright picture alone) keeps the comfortable height and leaves the rest empty.
+  var GAP = 12;
+  function lay(g) {
+    var figs = [].slice.call(g.children), n = figs.length, W = g.getBoundingClientRect().width - 0.5, best = null;
+    if (!n || W < 60) return;
+    var gap = W < 600 ? 10 : GAP, H = W < 600 ? Math.max(130, W * 0.5) : W < 1000 ? 200 : 230;
+    var rs = figs.map(function (f) { return parseFloat(f.style.getPropertyValue('--r')) || 4 / 3; });
+    function line(a, b) {
+      var sum = 0, q, h, cost, fill = true;
+      for (q = a; q <= b; q++) sum += rs[q];
+      h = (W - (b - a) * gap) / sum;
+      if (h > H * 1.7) { if (b === n - 1 || b === a) { h = Math.min(h, H * (b === a && rs[a] >= 1 ? 1.7 : 1.15)); fill = false; cost = 0.3 + (b === n - 1 ? 0 : 1); } else cost = 9; }
+      if (cost == null) cost = Math.pow(Math.log(h / H), 2) * (h < H ? 1.6 : 1);
+      return { a: a, b: b, h: h, fill: fill, cost: cost + 0.02 };
+    }
+    (function go(a, lines, cost) {
+      if (best && cost >= best.cost) return;
+      if (a === n) { best = { lines: lines, cost: cost }; return; }
+      for (var b = Math.min(n - 1, a + 6); b >= a; b--) { var ln = line(a, b); go(b + 1, lines.concat([ln]), cost + ln.cost); }
+    })(0, [], 0);
+    g.style.columnGap = gap + 'px';
+    best.lines.forEach(function (ln) {
+      var used = 0, w, i;
+      for (i = ln.a; i <= ln.b; i++) {
+        w = Math.floor(rs[i] * ln.h * 100) / 100; used += w;
+        figs[i].style.width = w + 'px';
+        figs[i].style.marginRight = i === ln.b ? Math.max(0, W - used - (ln.b - ln.a) * gap - 1).toFixed(2) + 'px' : '';
+      }
+    });
+  }
+  var rowWatch = 'ResizeObserver' in window ? new ResizeObserver(function (es) { es.forEach(function (e) { lay(e.target); }); }) : null;
+  function layAll() {
+    if (rowWatch) rowWatch.disconnect();
+    [].forEach.call(document.querySelectorAll('.o-rows'), function (g) { lay(g); if (rowWatch) rowWatch.observe(g); });
+  }
+  if (!rowWatch) window.addEventListener('resize', layAll);
+
+  // clips play while they are on screen, and only then
+  var seen = null;
+  function watchClips() {
+    var vs = [].slice.call(document.querySelectorAll('.o-fig video'));
+    if (seen) seen.disconnect();
+    if (reduced || !('IntersectionObserver' in window)) return;
+    seen = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { var v = e.target; if (e.isIntersecting) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); });
+    }, { threshold: 0.25 });
+    vs.forEach(function (v) { seen.observe(v); });
+  }
+
+  function render() {
+    var p = DATA.profile || {}, o = DATA.outside || {}, mine = ++token;
+    document.documentElement.lang = lang;
+    document.title = ui('sec_outside') + ' · ' + tx(p, 'name');
+    document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = ui(el.getAttribute('data-i18n')); });
+    [].forEach.call(document.querySelectorAll('[data-lang]'), function (b) { var on = b.getAttribute('data-lang') === lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    ['backTop', 'backBottom'].forEach(function (id) { $(id).innerHTML = '<span aria-hidden="true">←</span> ' + esc(ui('back')); });
+    $('oIntro').innerHTML = esc(tx(o, 'intro').trim()).replace(/\n+/g, '<br>');
+    $('footName').textContent = '© ' + new Date().getFullYear() + ' ' + tx(p, 'name') + '. All rights reserved.';
+    var url = String(p.source_url || '').trim();
+    $('footBuilt').innerHTML = esc(ui('built_note')) + (url ? ' <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(ui('built_link')) + '</a>' : '');
+    var secs = list(o.sections).filter(function (s) { return s && typeof s === 'object'; });
+    var items = [];
+    secs.forEach(function (s) { s.items = list(s.items).filter(function (it) { return it && typeof it === 'object' && (it.src || it.video); }); items = items.concat(s.items); });
+    return Promise.all(items.map(probe)).then(function () {
+      if (mine !== token) return;
+      $('oMain').innerHTML = secs.length ? secs.map(function (s, i) {
+        var text = esc(tx(s, 'text').trim()).replace(/\n+/g, '<br>');
+        return '<section class="sec" id="' + esc(String(s.id || 'part-' + (i + 1))) + '"><header class="sec-head"><h2>' + esc(tx(s, 'title')) + '</h2>' + (text ? '<p class="sec-note">' + text + '</p>' : '') + '</header>' +
+          '<div class="sec-body">' + (s.items.length ? '<div class="o-rows">' + s.items.map(figure).join('') + '</div>' : '<p class="o-empty">' + esc(ui('empty')) + '</p>') + '</div></section>';
+      }).join('') : '<section class="sec"><div class="sec-body"><p class="o-empty">' + esc(ui('empty')) + '</p></div></section>';
+      layAll(); watchClips();
+      if (!render.placed) { render.placed = true; var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {} var t = id && $(id); if (t) t.scrollIntoView(); }
+    });
+  }
+
+  function currentTheme() { return document.documentElement.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+  function swap(fn) { if (!reduced && document.startViewTransition) { try { document.startViewTransition(fn); return; } catch (e) {} } fn(); }
+
+  // ───────── a picture or clip opened large ─────────
+  // The page behind stays where it is, Escape and the Back button close it (opening adds one step to the history).
+  function lightbox() {
+    var lb = $('lightbox'), img = lb.querySelector('img'), vid = lb.querySelector('video'), cap = lb.querySelector('figcaption'), x = lb.querySelector('.lb-close');
+    var shown = false, from = null, onStep = false, timer = 0;
+    function hold(on) { var root = document.documentElement, bar = window.innerWidth - root.clientWidth; root.style.overflow = on ? 'hidden' : ''; root.style.paddingRight = on && bar > 0 ? bar + 'px' : ''; }
+    function open(b) {
+      var t = b.getAttribute('data-cap') || '', n = b.getAttribute('data-note') || '', clip = b.getAttribute('data-kind') === 'video';
+      clearTimeout(timer);
+      if (!shown) { shown = true; from = b; hold(true); try { history.pushState({ lb: 1 }, ''); onStep = true; } catch (e) {} }
+      lb.setAttribute('data-kind', clip ? 'video' : 'image');
+      if (clip) { img.removeAttribute('src'); vid.poster = b.getAttribute('data-poster') || ''; vid.src = b.getAttribute('data-full'); vid.muted = true; var p = vid.play(); if (p && p.catch) p.catch(function () {}); }
+      else { vid.pause(); vid.removeAttribute('src'); img.src = b.getAttribute('data-full'); img.alt = t; }
+      cap.innerHTML = (t ? '<span class="cap-t">' + esc(t) + '</span>' : '') + (n ? '<span class="cap-n">' + esc(n) + '</span>' : '');
+      lb.classList.remove('out'); lb.hidden = false;
+      try { x.focus({ preventScroll: true }); } catch (e) {}
+    }
+    function hide() {
+      if (!shown) return;
+      shown = false; hold(false); vid.pause();
+      try { if (from && document.contains(from)) from.focus({ preventScroll: true }); } catch (e) {}
+      if (reduced) { lb.hidden = true; return; }
+      lb.classList.add('out'); clearTimeout(timer);
+      timer = setTimeout(function () { lb.hidden = true; lb.classList.remove('out'); }, 260);
+    }
+    function close() { if (!shown) return; var stepped = false; try { stepped = !!(history.state && history.state.lb); } catch (e) {} hide(); if (stepped) { try { history.back(); } catch (e) {} } }
+    document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('.shot-btn'); if (b) open(b); });
+    lb.addEventListener('click', function (ev) { if (ev.target === lb || (ev.target.closest && ev.target.closest('.lb-close'))) close(); });
+    window.addEventListener('popstate', function (ev) { onStep = !!(ev.state && ev.state.lb); if (!onStep) hide(); else if (!shown) { try { history.back(); } catch (e) {} } });
+    document.addEventListener('keydown', function (ev) {
+      if (!shown) return;
+      if (ev.key === 'Escape') close();
+      else if (ev.key === 'Tab') { ev.preventDefault(); try { x.focus({ preventScroll: true }); } catch (e) {} }
+    });
+    try { if (history.state && history.state.lb) history.back(); } catch (e) {}
+  }
+
+  try { lang = localStorage.getItem('lang') || ''; } catch (e) { lang = ''; }
+  if (lang !== 'en' && lang !== 'ko') lang = /^ko/i.test(navigator.language || '') ? 'ko' : 'en';
+  Promise.all([load('profile'), load('outside', true)]).then(function (r) {
+    DATA.profile = r[0]; DATA.outside = r[1];
+    if (!window.I18N) throw new Error('assets/i18n.js did not load. Please reload the page.');
+    return render();
+  }).then(function () { lightbox(); }).catch(function (err) {
+    var box = $('loadError'); box.hidden = false; box.textContent = 'Content could not be loaded: ' + err.message;
+  });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-lang], [data-theme-toggle]'); if (!b) return;
+    var l = b.getAttribute('data-lang');
+    if (l) { if (l !== lang && DATA.profile) swap(function () { lang = l; try { localStorage.setItem('lang', l); } catch (e) {} render(); }); return; }
+    var t = currentTheme() === 'dark' ? 'light' : 'dark'; swap(function () { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('theme', t); } catch (e) {} });
+  });
+})();

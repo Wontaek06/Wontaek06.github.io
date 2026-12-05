@@ -678,6 +678,62 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 @media (max-width: 420px) { .foot-mail { font-size: min(22px, 5.6vw); } }   /* the address stays on one line on the narrowest phones */
 .foot-base { margin-top: clamp(56px, 8vw, 96px); font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--faint); letter-spacing: 0.03em; }
 
+/* ───────── Outside the lab: a thin strip on the main page, and a page of its own (outside.html) ───────── */
+/* The title line carries a small link at its right end, on the same baseline: bronze underline, as quiet as the rest. */
+.sec-line { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.more, .o-back {
+  position: relative; flex: none; display: inline-block; font-size: 14px; line-height: 1.5; letter-spacing: -0.005em; color: var(--ink);
+  padding-bottom: 2px; border-bottom: 1px solid var(--accent); transition: border-color 0.4s var(--ease-io), color 0.4s var(--ease-io);
+}
+.more::after, .o-back::after { content: ""; position: absolute; inset: -12px -8px; }          /* a finger gets more than the line */
+.more:hover, .o-back:hover { border-color: var(--ink); }
+.more span, .o-back span { display: inline-block; transition: transform 0.45s var(--ease); }
+.more:hover span { transform: translateX(3px); }
+.o-back:hover span { transform: translateX(-3px); }
+/* Pictures of a strip or a page are set in lines like the ones in an entry: every picture of a line has the same height
+   and the width its own shape gives it. Here that is done by the browser: each grows in proportion to its shape (--r,
+   width over height; main.js and outside.js set it as soon as the shape is known). */
+.out-strip, .o-rows { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.out-fig { flex: var(--r, 1.333) 1 0; min-width: 0; margin: 0; }
+.out-fig .shot-btn, .o-fig .shot-btn { border-radius: 8px; background: color-mix(in srgb, var(--line) 70%, transparent); }
+.out-fig img { display: block; width: 100%; height: auto; aspect-ratio: var(--r, 1.333); object-fit: cover; transition: transform 0.9s var(--ease); }
+.out-fig .shot-btn:hover img { transform: scale(1.035); }
+@media (max-width: 599px) {
+  .out-strip { gap: 10px; }
+  .out-fig:first-child { flex: 1 1 100%; }                  /* the first stands alone, the other two share the line under it */
+  .out-fig:first-child img { aspect-ratio: auto; max-height: 62vw; }
+  .out-strip, .o-rows { column-gap: 10px; }
+}
+.foot-built { margin-top: 6px; font-family: var(--mono); font-size: 11px; line-height: 1.6; color: var(--faint); letter-spacing: 0.01em; max-width: 52em; }
+.foot-built a { color: var(--muted); border-bottom: 1px solid var(--accent); padding-bottom: 1px; white-space: nowrap; transition: color 0.4s var(--ease-io); }
+.foot-built a:hover { color: var(--ink); }
+:lang(ko) .foot-built { letter-spacing: 0; }
+
+/* the page of its own */
+.o-top { max-width: var(--wide); margin: 0 auto; padding: 22px var(--gutter) 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.o-title { max-width: var(--wide); margin: 0 auto; padding: clamp(40px, 5.5vw, 76px) var(--gutter) 0; }
+.o-title h1 { font-size: clamp(32px, 4.2vw, 54px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.12; }
+.o-title .sec-note { margin-top: 18px; font-size: 15.5px; max-width: 36em; }
+.o-main { padding-bottom: clamp(48px, 6vw, 88px); }
+.o-main .sec:first-child { padding-top: clamp(40px, 5vw, 64px); }
+.o-fig { flex: none; width: calc(var(--r, 1.333) * 200px); min-width: 0; max-width: 100%; margin: 0; }   /* outside.js sets each width: the lines are worked out like the ones in an entry */
+.o-fig .shot-btn { position: relative; }
+.o-fig img, .o-fig video { display: block; width: 100%; height: auto; aspect-ratio: var(--r, 1.333); object-fit: cover; transition: transform 0.9s var(--ease); background: transparent; }
+.o-fig .shot-btn:hover img, .o-fig .shot-btn:hover video { transform: scale(1.035); }
+.o-fig video { pointer-events: none; }
+.o-fig figcaption { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; overflow-wrap: break-word; text-wrap: pretty; }
+.o-fig .cap-t { color: var(--ink); font-size: 12.5px; font-weight: 500; line-height: 1.4; }
+.o-fig .cap-n { display: block; margin-top: 2px; }
+.o-rows { column-gap: 12px; row-gap: 20px; }
+.o-empty { color: var(--faint); font-size: 14px; }
+.lightbox video { max-width: min(1100px, calc(100vw - 48px)); max-height: min(80vh, calc(100vh - 170px)); max-height: min(80dvh, calc(100dvh - 170px)); display: block; margin-inline: auto; border-radius: 8px; animation: lb-img 0.5s var(--ease); background: #000; }
+.lightbox[data-kind="video"] img, .lightbox[data-kind="image"] video { display: none; }
+@media (max-width: 599px) {
+  .o-top { padding-top: 16px; }
+  .o-rows { row-gap: 16px; }
+}
+@media print { .o-top .controls, .more { display: none; } }
+
 /* ───────── Lightbox, errors ───────── */
 .lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(6, 7, 9, 0.94); display: grid; place-items: center; padding: 24px; touch-action: pinch-zoom; -webkit-tap-highlight-color: transparent; }
 .lightbox[hidden] { display: none; }
@@ -733,3 +789,6 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
   .blk { opacity: 1; }
   * { transition-duration: 0.01ms !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; }
 }
+/* the page of photos has a short footer: the way back, then the small print */
+.o-page .foot-inner { padding-top: clamp(40px, 5vw, 64px); }
+.o-page .foot-base { margin-top: clamp(40px, 5vw, 64px); }

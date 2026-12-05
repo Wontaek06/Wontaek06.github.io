@@ -1,0 +1,77 @@
+# ─────────────────────────────────────────────────────────────
+# "연구 밖에서" 구역. 메인 페이지의 얇은 띠와 별도 페이지(outside.html)가 이 파일 하나를 함께 씁니다.
+# 지금 들어 있는 사진과 영상은 자리만 잡아 둔 예시입니다. 실제 파일로 바꾸거나 항목을 지우고 새로 적으면 됩니다.
+#
+# 사진 한 장 = 아래 형태의 항목 하나. 줄 하나만 더하면 사진이 늘어납니다.
+#   - src: images/outside/파일이름.jpg
+# 영상 한 편 = video와 poster(첫 장면 사진)를 적습니다. 몇 초짜리 짧은 클립을 음 소거로 반복 재생합니다.
+#   - video: videos/outside/파일이름.mp4
+#     poster: images/outside/파일이름-poster.jpg
+# 영상은 가로 폭 720~1280px, 소리 없이 줄여 올리면 빠르게 뜹니다 (README의 "사진과 영상 올리기" 참고).
+# 메인 페이지 띠에는 `strip: true`를 적은 사진 3장이 나옵니다. 하나도 없으면 맨 앞 사진 3장이 나옵니다 (영상은 띠에 나오지 않습니다).
+# ─────────────────────────────────────────────────────────────
+
+# 메인 페이지 띠 제목 아래와 별도 페이지 맨 위에 나오는 두 문장.
+intro: |
+  Photos and short clips from outside the lab, from my time in the U.S. and from my hobbies.
+  I will keep adding to them, one by one.
+intro_ko: |
+  연구실 밖에서 찍은 사진과 짧은 영상을 모아 둔 곳입니다.
+  미국에서 보낸 시간과 취미 이야기를 하나씩 채워 가고 있습니다.
+
+sections:
+  - id: us
+    title: In the U.S.
+    title_ko: 미국에서
+    text: ""
+    text_ko: ""
+    items:
+      - src: images/outside/us-1.jpg
+        strip: true
+        caption: Sample photo 1
+        caption_ko: 예시 사진 1
+        note: A place to be replaced with a real photo.
+        note_ko: 실제 사진으로 바꿀 자리입니다.
+      - video: videos/outside/us-clip-1.mp4
+        poster: images/outside/us-clip-1-poster.jpg
+        caption: Sample clip
+        caption_ko: 예시 영상
+        note: A few seconds, muted, looping.
+        note_ko: 몇 초짜리 짧은 영상이 소리 없이 반복됩니다.
+      - src: images/outside/us-2.jpg
+        strip: true
+        caption: Sample photo 2
+        caption_ko: 예시 사진 2
+      - src: images/outside/us-3.jpg
+        caption: Sample photo 3
+        caption_ko: 예시 사진 3
+      - src: images/outside/us-4.jpg
+        caption: Sample photo 4
+        caption_ko: 예시 사진 4
+      - src: images/outside/us-5.jpg
+        strip: true
+        caption: Sample photo 5
+        caption_ko: 예시 사진 5
+      - src: images/outside/us-6.jpg
+        caption: Sample photo 6
+        caption_ko: 예시 사진 6
+
+  - id: hobby
+    title: Hobbies
+    title_ko: 취미
+    text: ""
+    text_ko: ""
+    items:
+      - src: images/outside/hobby-1.jpg
+        caption: Sample photo 7
+        caption_ko: 예시 사진 7
+      - video: videos/outside/hobby-clip-1.mp4
+        poster: images/outside/hobby-clip-1-poster.jpg
+        caption: Sample clip
+        caption_ko: 예시 영상
+      - src: images/outside/hobby-2.jpg
+        caption: Sample photo 8
+        caption_ko: 예시 사진 8
+      - src: images/outside/hobby-3.jpg
+        caption: Sample photo 9
+        caption_ko: 예시 사진 9

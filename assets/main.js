@@ -1,8 +1,8 @@
 // Loads /content/*.yml and renders the page. To change what the site says,
 // edit the files in /content — this file normally never needs touching.
 (function () {
-  var FILES = ['profile', 'experience', 'publications', 'projects', 'awards', 'education', 'skills'];
-  var OPTIONAL = { publications: true };              // a file the site can do without: missing, it counts as empty
+  var FILES = ['profile', 'experience', 'publications', 'projects', 'awards', 'education', 'skills', 'outside'];
+  var OPTIONAL = { publications: true, outside: true };              // a file the site can do without: missing, it counts as empty
   var DATA = {}, lang = 'en', fold = null;
   var $ = function (id) { return document.getElementById(id); };
   var ARROW = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l6-6M5 4h5v5"/></svg>';
@@ -208,8 +208,10 @@
     if (!(r > 0)) return;
     var fresh = shapes[file] !== r;
     shapes[file] = r; if (fresh) keepShapes();
-    [].forEach.call(document.querySelectorAll('.shot img, .cert img'), function (im) {
+    [].forEach.call(document.querySelectorAll('.shot img, .cert img, .out-fig img'), function (im) {
       if (im.getAttribute('src') !== file) return;
+      var strip = im.closest('.out-strip');
+      if (strip) { var of = im.closest('.out-fig'); if (fresh) settle(strip, function () { of.style.setProperty('--r', r.toFixed(4)); }); return; }
       var fig = im.closest('.shot'), cert = fig ? null : im.closest('.cert');
       if (cert) { if (cert.classList.contains('wide') !== (r > 1.05)) settle(cert, function () { cert.classList.toggle('wide', r > 1.05); }); return; }
       if (!fig) return;
@@ -255,7 +257,7 @@
   var probing = {};
   function learnShapes() {
     if (!window.fetch || !window.AbortController || !window.Uint8Array) return;
-    [].forEach.call(document.querySelectorAll('.shot img, .cert img'), function (im) {
+    [].forEach.call(document.querySelectorAll('.shot img, .cert img, .out-fig img'), function (im) {
       var file = im.getAttribute('src'), stop = new AbortController(), buf = new Uint8Array(0);
       if (!file || probing[file]) return;
       probing[file] = 1;
@@ -277,7 +279,7 @@
   document.addEventListener('load', function (ev) {
     var im = ev.target;
     if (!im || im.tagName !== 'IMG' || !im.closest || !im.naturalHeight) return;
-    if (im.closest('.shot') || im.closest('.cert')) shapeKnown(im.getAttribute('src'), im.naturalWidth / im.naturalHeight);
+    if (im.closest('.shot') || im.closest('.cert') || im.closest('.out-fig')) shapeKnown(im.getAttribute('src'), im.naturalWidth / im.naturalHeight);
     else if (im.closest('.logo')) weighLogo(im);
   }, true);
   function gallery(images) {
@@ -327,6 +329,27 @@
     $('footLinks').innerHTML = btns.join('');
     $('footMail').innerHTML = p.email ? '<a class="foot-mail" href="mailto:' + esc(p.email) + '">' + esc(p.email) + '</a>' : '';
     $('footName').textContent = '© ' + new Date().getFullYear() + ' ' + tx(p, 'name') + '. All rights reserved.';
+    var url = String(p.source_url || '').trim();
+    $('footBuilt').innerHTML = esc(ui('built_note')) + (url ? ' <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(ui('built_link')) + '</a>' : '');
+  }
+
+  // "Outside the lab": a strip of three photos with a link to the page that has them all (outside.html). The three are
+  // the pictures marked `strip: true` in content/outside.yml, or else the first three photos.
+  function renderOutside() {
+    var o = DATA.outside || {}, all = [], sec = $('outside');
+    list(o.sections).forEach(function (s) { list(s && s.items).forEach(function (it) { if (it && it.src) all.push(it); }); });
+    var pick = all.filter(function (it) { return it.strip === true; });
+    if (!pick.length) pick = all;
+    pick = pick.slice(0, 3);
+    sec.hidden = !pick.length;
+    if (!pick.length) return;
+    $('outsideMore').innerHTML = esc(ui('more')) + ' <span aria-hidden="true">→</span>';
+    $('outsideNote').innerHTML = esc(tx(o, 'intro').trim()).replace(/\n+/g, '<br>');
+    $('outsideBody').innerHTML = '<div class="out-strip">' + pick.map(function (im) {
+      var cap = esc(tx(im, 'caption')), note = esc(tx(im, 'note')), f = esc(src(im.src));
+      return '<figure class="out-fig" style="--r:' + (shapes[im.src] || 4 / 3).toFixed(4) + '"><button type="button" class="shot-btn" data-full="' + f + '" data-cap="' + cap + '" data-note="' + note + '">' +
+        '<img loading="lazy" src="' + f + '" alt="' + cap + '"></button></figure>';
+    }).join('') + '</div>';
   }
 
   function renderAbout() {
@@ -832,7 +855,7 @@
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var revealObs = null, firstPaint = true;
   function reveal() {
-    var els = document.querySelectorAll('.sec-head, .lead, .portrait, .facts > div, .row, .msa, .kv > div, .foot-inner > *');
+    var els = document.querySelectorAll('.sec-head, .lead, .portrait, .facts > div, .row, .msa, .kv > div, .out-fig, .foot-inner > *');
     var canWatch = 'IntersectionObserver' in window && !reduced;
     if (canWatch && !revealObs) {
       revealObs = new IntersectionObserver(function (en) {
@@ -886,7 +909,7 @@
   }
   function renderAll() {
     applyStatic(); renderHero(); fitHeroTop(); renderNote(); renderAbout(); fitAbout(); renderTimeline(); renderResearch(); renderPublications(); renderProjects();
-    renderAwards(); renderEducation(); renderSkills(); renderDomainMap(); Object.keys(shapes).forEach(function (f) { shapeKnown(f, shapes[f]); }); layGalleries(); learnShapes(); readFrame(); reveal(); fitLines(); awaitFonts();
+    renderAwards(); renderEducation(); renderSkills(); renderOutside(); renderDomainMap(); Object.keys(shapes).forEach(function (f) { shapeKnown(f, shapes[f]); }); layGalleries(); learnShapes(); readFrame(); reveal(); fitLines(); awaitFonts();
   }
   // Web fonts arrive after the first layout and change every measured width. The text has just been written, so ask
   // for the fonts it needs and measure again when they are there (not every browser announces late fonts by itself).

@@ -39,6 +39,17 @@ GitHub 저장소에서 `content/awards.yml` 같은 파일을 열고 연필 아�
         label_ko: 포스터 (PDF)
 ```
 
+## 사진과 영상 올리기 (연구 밖에서)
+
+`content/outside.yml`에 한 줄씩 더하면 됩니다. 사진은 `- src: images/outside/파일.jpg`, 영상은 `- video: videos/outside/파일.mp4`와 `poster:`(첫 장면 사진). `strip: true`를 단 사진 3장이 메인 페이지 띠에 나옵니다.
+
+영상은 몇 초짜리를 소리 없이 줄여서 올립니다 (ffmpeg):
+
+```
+ffmpeg -i 원본.mov -t 6 -vf "scale=-2:720" -an -c:v libx264 -crf 28 -preset slow -movflags +faststart videos/outside/이름.mp4
+ffmpeg -i videos/outside/이름.mp4 -frames:v 1 -q:v 4 images/outside/이름-poster.jpg
+```
+
 ## 파일 안내
 
 | 파일 | 내용 |
@@ -50,6 +61,7 @@ GitHub 저장소에서 `content/awards.yml` 같은 파일을 열고 연필 아�
 | `content/awards.yml` | 수상 · 장학 · 선발 |
 | `content/education.yml` | 학력 |
 | `content/skills.yml` | 기술, 외국어, 교육 수료 · 소속 단체 |
+| `content/outside.yml` | 연구 밖에서: 메인 페이지 띠(사진 3장)와 별도 페이지 `outside.html`의 사진 · 영상 |
 | `assets/i18n.js` | 메뉴 이름, 버튼 같은 화면 문구 (영어 · 한국어) |
 
 ## 알아두면 좋은 규칙

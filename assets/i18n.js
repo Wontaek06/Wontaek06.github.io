@@ -20,6 +20,9 @@ window.I18N = {
     languages: 'Languages', credentials: 'Training & memberships',
     resume: 'Résumé', email: 'Email', contact: 'Contact', to_top: 'Top',
     image_pending: 'Image to be added', certificate: 'Certificate',
+    sec_outside: 'Outside the lab', more: 'See more', back: 'Back to portfolio',
+    built_note: 'This site is self-built, and the structure in the intro comes from an MD simulation.', built_link: 'Source on GitHub',
+    video: 'Video', play_pause: 'Play or pause', empty: 'Nothing here yet.',
   },
   ko: {
     stage_seq: '서열', stage_fold: '구조',
@@ -41,5 +44,8 @@ window.I18N = {
     languages: '외국어', credentials: '교육 수료 · 소속 단체',
     resume: '레주메', email: '이메일', contact: '연락처', to_top: '맨 위로',
     image_pending: '사진 추가 예정', certificate: '상장',
+    sec_outside: '연구 밖에서', more: '더 보기', back: '포트폴리오로',
+    built_note: '이 사이트는 직접 만들었고, 첫 화면의 구조는 MD 시뮬레이션으로 얻은 것입니다.', built_link: '소스 코드 (GitHub)',
+    video: '영상', play_pause: '재생·일시정지', empty: '아직 올린 것이 없습니다.',
   },
 };

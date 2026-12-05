@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outside the lab · Wontaek Oh</title>
+<meta name="description" content="Photos and short clips from outside the lab: Wontaek Oh.">
+<link rel="canonical" href="https://wontaek06.github.io/outside.html">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="images/favicon.png" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/style.css">
+<script>
+  // Apply the saved theme before first paint.
+  (function () {
+    try {
+      var t = localStorage.getItem('theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+  function loadFailed() {
+    var box = document.getElementById('loadError');
+    if (box) { box.hidden = false; box.textContent = 'The page could not be loaded. Please reload.'; }
+  }
+</script>
+</head>
+<body class="o-page">
+
+<header class="o-top">
+  <a class="o-back" id="backTop" href="index.html#outside"></a>
+  <div class="controls mono">
+    <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><i></i><button type="button" data-lang="ko">KO</button></div>
+    <button type="button" class="icon-btn" data-theme-toggle aria-label="Toggle dark / light mode">
+      <svg class="i-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="o-title">
+  <h1 id="oTitle" data-i18n="sec_outside"></h1>
+  <p class="sec-note" id="oIntro"></p>
+</div>
+
+<main class="o-main" id="oMain"></main>
+
+<footer class="foot" id="contact">
+  <div class="foot-inner">
+    <a class="o-back" id="backBottom" href="index.html#outside"></a>
+    <p class="foot-base" id="footName"></p>
+    <p class="foot-built" id="footBuilt"></p>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo" hidden>
+  <button type="button" class="lb-close" aria-label="Close">×</button>
+  <figure><img alt=""><video muted loop playsinline controls></video><figcaption></figcaption></figure>
+</div>
+
+<div class="load-error" id="loadError" hidden></div>
+<noscript><div class="load-error">This page needs JavaScript to show its content.</div></noscript>
+
+<script src="assets/js-yaml.min.js" onerror="loadFailed()"></script>
+<script src="assets/i18n.js" onerror="loadFailed()"></script>
+<script src="assets/outside.js" onerror="loadFailed()"></script>
+</body>
+</html>

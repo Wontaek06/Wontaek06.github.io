@@ -126,6 +126,15 @@
     <div class="sec-body" id="skillsBody"></div>
   </section>
 
+  <!-- A thin strip leading to the page of photos and clips (outside.html). Not in the menu. Filled from content/outside.yml; hidden while that file is empty. -->
+  <section class="sec" id="outside" hidden>
+    <header class="sec-head">
+      <div class="sec-line"><h2 data-i18n="sec_outside"></h2><a class="more" id="outsideMore" href="outside.html"></a></div>
+      <p class="sec-note" id="outsideNote"></p>
+    </header>
+    <div class="sec-body" id="outsideBody"></div>
+  </section>
+
   <!-- A small puzzle: fold an HP-model chain by hand. Everything it needs is in assets/hp-fold.js, which shows this section. -->
   <section class="sec" id="hp" style="display:none">
     <header class="sec-head"><h2 data-hp="title"></h2><p class="sec-note" data-hp="note"></p></header>
@@ -139,6 +148,7 @@
     <div id="footMail"></div>
     <div class="foot-links" id="footLinks"></div>
     <p class="foot-base" id="footName"></p>
+    <p class="foot-built" id="footBuilt"></p>
   </div>
 </footer>
 
