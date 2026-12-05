@@ -334,24 +334,25 @@
   // "Outside the lab": a strip of three photos with a link to the page that has them all (outside.html). The three are
   // the pictures marked `strip: true` in content/outside.yml, or else the first three photos.
   function renderOutside() {
-    var o = DATA.outside || {}, all = [], sec = $('outside');
-    // the photos of the notes, newest note first
-    list(o.posts).filter(function (x) { return x && typeof x === 'object'; })
+    var o = DATA.outside || {}, pick = [], sec = $('outside');
+    // only the pictures marked strip (chosen in the CMS), newest note first, at most three; each a link to its note
+    // on the page of its own (ids as outside.js gives them). None marked: the title and its link stand alone.
+    var posts = list(o.posts).filter(function (x) { return x && typeof x === 'object'; })
       .map(function (x, i) { return { x: x, i: i, k: sortKey(x.date) }; })
-      .sort(function (p, q) { return (q.k - p.k) || (p.i - q.i); })
-      .forEach(function (p) { list(p.x.media).forEach(function (it) { if (it && typeof it === 'object' && it.src) all.push(it); }); });
-    var pick = all.filter(function (it) { return it.strip === true; });
-    if (!pick.length) pick = all;
-    pick = pick.slice(0, 3);
-    sec.hidden = !pick.length;
-    if (!pick.length) return;
+      .sort(function (p, q) { return (q.k - p.k) || (p.i - q.i); });
+    posts.forEach(function (p, n) {
+      list(p.x.media).forEach(function (it) {
+        if (it && typeof it === 'object' && it.strip === true && (it.src || it.poster) && pick.length < 3)
+          pick.push({ f: it.src || it.poster, t: tx(it, 'caption') || tx(p.x, 'title'), id: String(p.x.id || 'note-' + (posts.length - n)) });
+      });
+    });
+    sec.hidden = false;
     $('outsideMore').innerHTML = esc(ui('more')) + ' <span aria-hidden="true">→</span>';
     $('outsideNote').innerHTML = esc(tx(o, 'intro').trim()).replace(/\n+/g, '<br>');
     $('outsideNote').hidden = !tx(o, 'intro').trim();
-    $('outsideBody').innerHTML = '<div class="out-strip">' + pick.map(function (im) {
-      var cap = esc(tx(im, 'caption')), note = esc(tx(im, 'note')), f = esc(src(im.src));
-      return '<figure class="out-fig" style="--r:' + (shapes[im.src] || 4 / 3).toFixed(4) + '"><button type="button" class="shot-btn" data-full="' + f + '" data-cap="' + cap + '" data-note="' + note + '">' +
-        '<img loading="lazy" src="' + f + '" alt="' + cap + '"></button></figure>';
+    $('outsideBody').hidden = !pick.length;
+    $('outsideBody').innerHTML = !pick.length ? '' : '<div class="out-strip">' + pick.map(function (p) {
+      return '<a class="out-fig" href="outside.html#' + encodeURIComponent(p.id) + '"><img loading="lazy" src="' + esc(src(p.f)) + '" alt="' + esc(p.t) + '"></a>';
     }).join('') + '</div>';
   }
 

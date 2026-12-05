@@ -693,16 +693,18 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 /* Pictures of a strip or a page are set in lines like the ones in an entry: every picture of a line has the same height
    and the width its own shape gives it. Here that is done by the browser: each grows in proportion to its shape (--r,
    width over height; main.js and outside.js set it as soon as the shape is known). */
-.out-strip, .o-rows { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
-.out-fig { flex: var(--r, 1.333) 1 0; min-width: 0; margin: 0; }
-.out-fig .shot-btn, .o-fig .shot-btn { border-radius: 8px; background: color-mix(in srgb, var(--line) 70%, transparent); }
-.out-fig img { display: block; width: 100%; height: auto; aspect-ratio: var(--r, 1.333); object-fit: cover; transition: transform 0.9s var(--ease); }
-.out-fig .shot-btn:hover img { transform: scale(1.035); }
+.o-rows { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+/* main page: three small pictures of the same size in one line, one from each of the newest notes */
+.out-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.out-fig { display: block; min-width: 0; overflow: hidden; border-radius: 8px; background: color-mix(in srgb, var(--line) 70%, transparent); }
+.o-fig .shot-btn { border-radius: 8px; background: color-mix(in srgb, var(--line) 70%, transparent); }
+.out-fig img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 0.9s var(--ease); }
+.out-fig:hover img { transform: scale(1.035); }
+.out-fig:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 3px; }
 @media (max-width: 599px) {
-  .out-strip { gap: 10px; }
-  .out-fig:first-child { flex: 1 1 100%; }                  /* the first stands alone, the other two share the line under it */
-  .out-fig:first-child img { aspect-ratio: auto; max-height: 62vw; }
-  .out-strip, .o-rows { column-gap: 10px; }
+  .out-strip { gap: 8px; }
+  .out-fig img { aspect-ratio: 1 / 1; }
+  .o-rows { column-gap: 10px; }
 }
 
 /* the page of its own */

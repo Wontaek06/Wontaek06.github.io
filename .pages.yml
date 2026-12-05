@@ -345,5 +345,5 @@ content:
               - { name: video, label: "영상 (mp4, 몇 초짜리)", type: file, options: { media: videos } }
               - { name: caption, label: "사진 설명 (영어, 선택)", type: string }
               - { name: caption_ko, label: "사진 설명 (한국어, 선택)", type: string }
-              - { name: strip, label: "메인 페이지 띠에 보이기 (3장)", type: boolean, description: "아무것도 켜지 않으면 최근 글의 사진 3장이 나옵니다." }
+              - { name: strip, label: "메인 페이지 띠에 보이기 (3장)", type: boolean, description: "켠 사진만 최대 3장 나옵니다. 하나도 켜지 않으면 제목과 더 보기만 보입니다." }
               - { name: poster, label: "영상 첫 장면 사진 (선택)", type: image, options: { media: images }, description: "비워도 됩니다. 있으면 영상이 뜨기 전에 이 사진이 먼저 보입니다." }

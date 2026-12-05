@@ -67,11 +67,13 @@
     if (!n || W < 60) return;
     var gap = W < 600 ? 10 : GAP, H = W < 800 ? Math.max(120, W * 0.38) : 210;
     var rs = figs.map(function (f) { return parseFloat(f.style.getPropertyValue('--r')) || 4 / 3; });
+    // a short line of upright pictures alone may stand taller, or it leaves most of the width empty
+    function tall(a, b) { for (var q = a; q <= b; q++) if (rs[q] >= 0.85) return false; return true; }
     function line(a, b) {
       var sum = 0, q, h, cost, fill = true;
       for (q = a; q <= b; q++) sum += rs[q];
       h = (W - (b - a) * gap) / sum;
-      if (h > H * (b === a && rs[a] >= 1 ? 1.9 : 1.7)) { if (b === n - 1 || b === a) { h = Math.min(h, H * (b === a && rs[a] >= 1 ? 1.9 : 1.15)); fill = false; cost = 0.3 + (b === n - 1 ? 0 : 1); } else cost = 9; }
+      if (h > H * (b === a && rs[a] >= 1 ? 1.9 : 1.7)) { if (b === n - 1 || b === a) { h = Math.min(h, H * (b === a && rs[a] >= 1 ? 1.9 : tall(a, b) ? 2 : 1.15)); fill = false; cost = 0.3 + (b === n - 1 ? 0 : 1); } else cost = 9; }
       if (cost == null) cost = Math.pow(Math.log(h / H), 2) * (h < H ? 1.6 : 1);
       return { a: a, b: b, h: h, fill: fill, cost: cost + 0.02 };
     }

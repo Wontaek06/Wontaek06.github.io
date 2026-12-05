@@ -41,7 +41,7 @@ GitHub 저장소에서 `content/awards.yml` 같은 파일을 열고 연필 아�
 
 ## 근황 글 올리기 (연구 밖에서)
 
-Pages CMS의 **연구 밖에서 (근황 글)** 메뉴에서 "근황 글"의 Add an entry를 누르고, 시기·제목·글(두세 문장)을 적고 사진이나 짧은 영상 1~3개를 올린 뒤 Save. 시기가 최근인 글이 저절로 위에 옵니다. 직접 고칠 때는 `content/outside.yml`의 맨 위 설명을 참고하세요.
+Pages CMS의 **연구 밖에서 (근황 글)** 메뉴에서 "근황 글"의 Add an entry를 누르고, 시기·제목·글(두세 문장)을 적고 사진이나 짧은 영상 1~3개를 올린 뒤 Save. 시기가 최근인 글이 저절로 위에 옵니다. 메인 페이지 띠에 보일 사진은 사진마다 "메인 페이지 띠에 보이기"를 켜서 고릅니다(최대 3장, 하나도 없으면 제목과 더 보기만). 직접 고칠 때는 `content/outside.yml`의 맨 위 설명을 참고하세요.
 
 영상은 몇 초짜리를 소리 없이 줄여서 올립니다 (ffmpeg):
 
@@ -61,7 +61,7 @@ ffmpeg -i videos/outside/이름.mp4 -frames:v 1 -q:v 4 images/outside/이름-pos
 | `content/awards.yml` | 수상 · 장학 · 선발 |
 | `content/education.yml` | 학력 |
 | `content/skills.yml` | 기술, 외국어, 교육 수료 · 소속 단체 |
-| `content/outside.yml` | 연구 밖에서: 메인 페이지 띠(사진 3장)와 별도 페이지 `outside.html`의 근황 글 |
+| `content/outside.yml` | 연구 밖에서: 메인 페이지 띠(고른 사진 최대 3장)와 별도 페이지 `outside.html`의 근황 글 |
 | `assets/i18n.js` | 메뉴 이름, 버튼 같은 화면 문구 (영어 · 한국어) |
 
 ## 알아두면 좋은 규칙
