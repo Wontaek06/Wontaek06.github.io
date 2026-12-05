@@ -811,3 +811,8 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 /* the page of photos has a short footer: the way back, then the small print */
 .o-page .foot-inner { padding-top: clamp(40px, 5vw, 64px); }
 .o-page .foot-base { margin-top: clamp(40px, 5vw, 64px); }
+
+/* Optical alignment of the name: the W of "Wontaek" leans in from its top corners, so set flush it looks indented
+   against the straight L of the line above and the text below. It hangs a little further out to the left (English only;
+   the Korean name's ㅇ sits right with the default). */
+:lang(en) .hero-text h1 { margin-left: -0.075em; }
