@@ -28,6 +28,8 @@
 
   var MONO = '"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
   var NOTE = '"IBM Plex Mono", "Pretendard Variable", Pretendard, ui-monospace, sans-serif';   // captions: Hangul falls through to Pretendard
+  // where the page sets the text beside the figure rather than above it (the same widths as style.css)
+  var WIDE = '(min-width: 1200px), (min-width: 560px) and (max-height: 500px)';
   var SAFE_TOP = 56, SAFE_BOTTOM = 140;   // kept clear at the top and the foot of the first screen when the page does not say (opts.clear)
   var SUB = 6;                            // tube pieces per residue (an even number)
   var STAGGER = 0.55;                     // how far the C-terminus lags behind the N-terminus while folding
@@ -547,6 +549,19 @@
       return [pts[k - 1].x + (pts[k].x - pts[k - 1].x) * t, pts[k - 1].y + (pts[k].y - pts[k - 1].y) * t,
         soft(clamp01(l / (1.5 * path.bend))) * soft(clamp01((path.len - l) / (1.5 * path.bend))) * (0.6 + 0.4 * z), l, pts[k - 1].w + (pts[k].w - pts[k - 1].w) * t, z];
     }
+    // the text block's children as they will stand once settled (the text slides into place as the page opens):
+    // [right, bottom] of what is written in each, from the top down, in the canvas's own coordinates
+    function settled() {
+      var r = canvas.getBoundingClientRect(), rg = document.createRange(), out = [], i, el, kr, bx, op, opr;
+      for (i = 0; i < textEl.children.length; i++) {
+        el = textEl.children[i]; rg.selectNodeContents(el); kr = rg.getBoundingClientRect();
+        if (!kr.width || !kr.height) continue;
+        bx = el.getBoundingClientRect(); op = el.offsetParent; opr = op ? op.getBoundingClientRect() : null;
+        out.push([kr.right - r.left - (opr ? bx.left - (opr.left + op.clientLeft + el.offsetLeft) : 0),
+          kr.bottom - r.top - (opr ? bx.top - (opr.top + op.clientTop + el.offsetTop) : 0)]);
+      }
+      return out;
+    }
     function layout() {
       var r = canvas.getBoundingClientRect(), i, k;
       if (r.width < 2 || r.height < 2) return;                 // not on screen yet: keep what there is
@@ -559,7 +574,7 @@
       var keep = opts.clear ? opts.clear() : null, ST = keep && keep.top > 0 ? keep.top : SAFE_TOP, SB = keep && keep.bottom > 0 ? keep.bottom : SAFE_BOTTOM;
       var tR = t ? t.right - r.left : W * 0.5, tT = t ? t.top - r.top : ST, tB = t ? t.bottom - r.top : H * 0.45;
       // beside the text the folded figure may reach a little past the frame, towards the edge of a wide screen
-      var right = W - gut + Math.min(100, gut - edge), side = right - tR - 28 >= 200;
+      var right = W - gut + Math.min(100, gut - edge), side = right - tR - 28 >= 200 && (!window.matchMedia || matchMedia(WIDE).matches);
       // the figure's own area (beside the text when there is room there, otherwise below it), and the band below the text
       var fig = side ? { x0: tR + 28, x1: right, y0: ST + 10, y1: H - SB - 10 } : { x0: gut, x1: W - gut, y0: Math.max(ST, tB) + 14, y1: H - SB - 8 };
       var band = { x0: gut, x1: W - gut, y0: Math.max(ST, tB) + 26, y1: H - SB - 8 };
@@ -572,8 +587,21 @@
       // the text, where the folded figure will be), or else under the text. Only where five lines do not fit do words
       // share a line (under the text, as few lines as give the letters their full size). Captions go when there is no
       // height for them.
-      var L = null;
-      L = fit(fig, nWords, side ? 21 : 15, hasNote);
+      // On a wide screen the lines may also stand under the name, beside the shorter lines of text below it, where
+      // they can be larger (the area that gives the largest letters wins).
+      var L = fit(fig, nWords, side ? 21 : 15, hasNote), ink = side && textEl ? settled() : [];
+      for (k = 0; k < ink.length - 1; k++) {
+        var reach2 = -1e9, c2, k2;
+        for (k2 = k + 1; k2 < ink.length; k2++) reach2 = Math.max(reach2, ink[k2][0]);
+        c2 = fit({ x0: reach2 + 40, x1: right, y0: ink[k][1] + 24, y1: fig.y1 }, nWords, 21, hasNote);
+        if (c2 && (!L || c2.sp > L.sp * 1.02)) L = c2;
+      }
+      // …and on a screen only just wide enough for the figure beside the text, under the text as on a narrower one,
+      // as long as the letters are larger there: so that widening the window never makes them suddenly smaller
+      if (side) {
+        var under = fit({ x0: gut, x1: W - gut, y0: Math.max(ST, tB) + 14, y1: H - SB - 8 }, nWords, 15, hasNote);
+        if (under && (!L || L.sp < under.sp * 0.98)) L = under;
+      }
       if (!L && side) L = fit(band, nWords, 21, hasNote);
       if (!L && side) L = choose(band, 1, Math.min(nWords, 4), 21, hasNote, false);
       if (!L) L = choose(fig, 1, nWords, 15, hasNote, true);
