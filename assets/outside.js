@@ -61,11 +61,11 @@
   // has the same height, and every line fills the width. Of all the ways to divide the pictures (in their order) over
   // lines, the one whose lines come closest to a comfortable height is kept. A note of a single picture keeps it
   // about the size of the pictures in other notes and leaves the rest of the width.
-  var GAP = 18;
+  var GAP = 12;
   function lay(g) {
     var figs = [].slice.call(g.children), n = figs.length, W = g.getBoundingClientRect().width - 0.5, best = null;
     if (!n || W < 60) return;
-    var gap = W < 600 ? 12 : GAP, H = W < 800 ? Math.max(140, W * 0.42) : 240;
+    var gap = W < 600 ? 8 : GAP, H = W < 800 ? Math.max(140, W * 0.42) : 240;
     var rs = figs.map(function (f) { return parseFloat(f.style.getPropertyValue('--r')) || 4 / 3; });
     function line(a, b) {
       var sum = 0, q, h, fill = true;
@@ -135,18 +135,31 @@
     posts.forEach(function (x) { media = media.concat(x.media); });
     return Promise.all(media.map(probe)).then(function () {
       if (mine !== token) return;
-      // one gallery of every picture and clip, newest note first, with nothing written under them; a note's date,
-      // title and place show only in the large view. The first of each note carries the note's id for the main page's links
-      var all = [];
+      // grouped by year (a large year above), then one set per note: a small line with its title and date, and its
+      // pictures and clips in lines that fill the width; sets are divided by a rule. Pressing one opens the set large.
+      var years = [], out = '';
       posts.forEach(function (x, i) {
-        var head = [when(x.date), tx(x, 'title').trim(), tx(x, 'place').trim()].filter(Boolean).join(' · ');
-        x.media.forEach(function (it, j) {
-          var c = {}; for (var k in it) c[k] = it[k];
-          c._meta = head; c._head = false; c._g = i; c._text = String(tx(x, 'text')).trim(); if (j === 0) c._id = String(x.id || 'note-' + (posts.length - i));
-          all.push(c);
-        });
+        var m = String(x.date == null ? '' : x.date).trim().match(/^(\d{4})/), y = m ? m[1] : '';
+        if (!years.length || years[years.length - 1].y !== y) years.push({ y: y, sets: [] });
+        years[years.length - 1].sets.push({ x: x, i: i });
       });
-      $('oMain').innerHTML = '<section class="sec o-all"><div class="sec-body">' + (all.length ? '<div class="o-rows o-gallery">' + all.map(figure).join('') + '</div>' : '<p class="o-empty">' + esc(ui('empty')) + '</p>') + '</div></section>';
+      years.forEach(function (Y) {
+        out += '<section class="o-year">' + (Y.y ? '<h2 class="o-year-h">' + esc(Y.y) + '</h2>' : '');
+        Y.sets.forEach(function (S) {
+          var x = S.x, i = S.i, title = tx(x, 'title').trim(), place = tx(x, 'place').trim();
+          var head = [when(x.date), title, place].filter(Boolean).join(' · ');
+          var items = x.media.map(function (it) {
+            var c = {}; for (var k in it) c[k] = it[k];
+            c._meta = [head, tx(it, 'place').trim()].filter(Boolean).join(' · '); c._head = false; c._g = i; c._text = String(tx(x, 'text')).trim();
+            return c;
+          });
+          out += '<section class="o-set" id="' + esc(String(x.id || 'note-' + (posts.length - i))) + '">' +
+            '<p class="o-set-h">' + (title ? '<span class="o-set-t">' + esc(title) + '</span>' : '') + (x.date ? '<span class="o-set-d mono">' + esc(when(x.date)) + '</span>' : '') + '</p>' +
+            (items.length ? '<div class="o-rows">' + items.map(figure).join('') + '</div>' : '') + '</section>';
+        });
+        out += '</section>';
+      });
+      $('oMain').innerHTML = '<section class="sec o-all"><div class="sec-body">' + (posts.length ? out : '<p class="o-empty">' + esc(ui('empty')) + '</p>') + '</div></section>';
       layAll(); watchClips();
       if (!render.placed) { render.placed = true; var id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) {} var t = id && $(id); if (t) t.scrollIntoView(); }
     });

@@ -23,21 +23,17 @@ intro_ko: ""
 
 posts:
   - date: 2026-11
-    title: Mural volunteering
-    title_ko: 벽화 봉사
-    place: Daegu Dalseong Fire Station
-    place_ko: 대구달성소방서
+    title: Mural volunteering · My drawing
+    title_ko: 벽화 봉사 · 직접 그린 그림
     media:
       - video: videos/outside/2026-11-mural-clip.mp4
         poster: images/outside/2026-11-mural-clip-poster.jpg
-  - date: 2026-11
-    title: My drawing
-    title_ko: 직접 그린 그림
-    media:
+        place: Daegu Dalseong Fire Station
+        place_ko: 대구달성소방서
       - src: images/outside/2026-11-drawing-1.jpg
   - date: 2026-08
-    title: Summer 2026
-    title_ko: 2026년 여름
+    title: USA
+    title_ko: 미국
     media:
       - src: images/outside/2026-08-golden-gate.jpg
       - src: images/outside/2026-08-google.jpg

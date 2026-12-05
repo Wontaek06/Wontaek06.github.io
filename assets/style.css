@@ -713,7 +713,13 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 .o-title .sec-note { margin-top: 18px; font-size: 15.5px; max-width: 36em; }
 .o-main { padding-bottom: clamp(48px, 6vw, 88px); }
 .o-main .sec:first-child { padding-top: clamp(36px, 4.5vw, 56px); }
-.o-post .o-rows { margin-top: 20px; }
+.o-year + .o-year { margin-top: clamp(56px, 7vw, 88px); }
+.o-year-h { font-size: clamp(40px, 6vw, 72px); font-weight: 600; letter-spacing: -0.04em; line-height: 1; margin: 0 0 clamp(20px, 3vw, 32px); font-variant-numeric: tabular-nums; }
+.o-set { padding: clamp(20px, 2.6vw, 28px) 0; border-top: 1px solid var(--line); scroll-margin-top: 16px; }
+.o-set:last-child { border-bottom: 1px solid var(--line); }
+.o-set-h { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 14px; }
+.o-set-t { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; }
+.o-set-d { font-size: 12px; color: var(--faint); white-space: nowrap; }
 .o-post .row-meta + .prose, .o-post h3 + .prose { margin-top: 14px; }
 .o-rows { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 12px; row-gap: 12px; }
 .o-fig { flex: none; width: calc(var(--r, 1.333) * 200px); min-width: 0; max-width: 100%; margin: 0; }   /* outside.js sets each width: every line fills the width */
