@@ -25,6 +25,8 @@ posts:
   - date: 2026-11
     title: Mural volunteering
     title_ko: 벽화 봉사
+    place: Daegu Dalseong Fire Station
+    place_ko: 대구달성소방서
     media:
       - src: images/outside/2026-11-mural.jpg
       - video: videos/outside/2026-11-mural-clip.mp4
