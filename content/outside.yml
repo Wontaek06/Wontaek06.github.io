@@ -52,9 +52,9 @@ posts:
       - video: videos/outside/2026-08-clip-1.mp4
         poster: images/outside/2026-08-clip-1-poster.jpg
       - src: images/outside/2026-08-market.jpg
-  - date: ""
-    title: ""
-    title_ko: ""
+  - date: 2026-05
+    title: Ulsan
+    title_ko: 울산
     media:
       - src: images/outside/undated-1.jpg
       - src: images/outside/undated-2.jpg
