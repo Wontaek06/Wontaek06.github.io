@@ -303,20 +303,27 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
 .rv { opacity: 0; transform: translateY(16px); transition: opacity 1.1s var(--ease), transform 1.1s var(--ease); }
 .rv.in { opacity: 1; transform: none; }
 .rv.now { transition: none; }
-@media (max-width: 1199px) {
-  /* text on top, figure below it: the name stays on one line so that the figure keeps its room */
-  .hero-text { top: 76px; width: min(640px, 100% - 2 * var(--frame)); }
-  .hero-text h1 { font-size: clamp(40px, 13.4vw, 54px); margin: 12px 0 16px -0.03em; }
-  .hero-links { margin-top: 20px; gap: 8px; }
-  .btn { height: 38px; padding: 0 16px; font-size: 13.5px; border-radius: 13px; }
-  .hero-ctl { top: 12px; }
-  .hero-foot { font-size: 10px; min-height: 28px; }
-  .stage { min-height: 28px; }
+/* Text on top, figure below it (and on a screen too low for that, side by side: see below). On a short screen the
+   text closes up rather than squeezing the figure: from a window 700px high down to 620px it closes up evenly, never
+   in a step, so that the room it leaves the figure only grows as the window does (fold.js sizes the figure in it). */
+@media (max-width: 1199px), (max-height: 560px) {
+  .hero-text { top: clamp(52px, calc(52px + (100vh - 620px) * 0.3), 76px); width: min(640px, 100% - 2 * var(--frame)); }
+  .hero-text h1 {
+    font-size: clamp(40px, 13.4vw, 54px);
+    margin: clamp(8px, calc(8px + (100vh - 620px) * 0.05), 12px) 0 clamp(12px, calc(12px + (100vh - 620px) * 0.05), 16px) -0.03em;
+  }
+  /* as on a phone all the way up: the figure under the text keeps its room as the window widens */
+  .hero-headline { font-size: clamp(15px, calc(15px + (100vh - 620px) * 0.0125), 16px); line-height: clamp(1.5em, calc(1.5em + (100vh - 620px) * 0.01), 1.55em); }
+  .hero-links { margin-top: clamp(14px, calc(14px + (100vh - 620px) * 0.075), 20px); gap: 8px; }
+  .btn { height: clamp(36px, calc(36px + (100vh - 620px) * 0.025), 38px); padding: 0 16px; font-size: 13.5px; border-radius: 13px; }
+  .hero-ctl { top: clamp(10px, calc(10px + (100vh - 620px) * 0.025), 12px); }
+  .hero-foot { font-size: 10px; min-height: clamp(24px, calc(24px + (100vh - 620px) * 0.05), 28px); }
+  .stage { min-height: clamp(24px, calc(24px + (100vh - 620px) * 0.05), 28px); }
   .hero-hint #hintDrag { display: none; }
   .note-scroll { padding: 18px 18px 20px; }
 }
 @media (max-width: 599px) {
-  .hero-text { top: 58px; }
+  .hero-text { top: clamp(52px, calc(52px + (100vh - 620px) * 0.075), 58px); }
 }
 @media (max-width: 374px) {
   /* the narrowest phones: everything closes up a little */
@@ -325,21 +332,12 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
   .hero-links { gap: 6px; }
   .hero-links .btn { padding: 0 12px; font-size: 13px; gap: 6px; }
 }
-@media (min-width: 560px) and (max-width: 1199px) and (max-height: 500px) {
-  /* a phone held sideways: no room for the figure under the text, so the two stand side by side as on a wide screen */
+/* A screen too low for the figure under the text (a phone held sideways, a squat window): the two stand side by side,
+   with the text set as above (fold.js reads this box) */
+@media (min-width: 560px) and (max-height: 500px), (min-width: 1200px) and (max-height: 560px) {
   .hero-text { width: min(640px, 50vw); }
 }
-@media (max-width: 1199px) and (max-height: 700px) {
-  /* short phones: the text closes up a little rather than squeezing the figure */
-  .hero-text { top: 52px; }
-  .hero-text h1 { margin: 8px 0 12px -0.03em; }
-  .hero-headline { font-size: 15px; line-height: 1.5; }
-  .hero-links { margin-top: 14px; }
-  .hero-links .btn { height: 36px; }
-  .hero-ctl { top: 10px; }
-  .hero-foot, .stage { min-height: 24px; }
-}
-@media (min-width: 560px) and (max-width: 1199px) and (max-height: 420px) {
+@media (min-width: 560px) and (max-height: 420px) {
   /* sideways and very short: the text gives up a little more so that it clears the line at the foot */
   .hero-text { top: 40px; }
   .hero-text h1 { font-size: 38px; margin: 6px 0 8px -0.03em; }
@@ -350,37 +348,53 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
 /* Narrow screens: the language and theme boxes share the top line with the affiliation when the two fit side by side
    (main.js measures that and sets .ctl-row). The affiliation then stands in a line as tall as the boxes, centred in it.
    When they do not fit, the boxes keep a line to themselves above the text, as laid out above. */
-@media (max-width: 1199px) {
-  .ctl-row .hero-ctl, .ctl-row .hero-text { top: 34px; }
+@media (max-width: 1199px), (max-height: 560px) {
+  .ctl-row .hero-ctl, .ctl-row .hero-text { top: clamp(16px, calc(16px + (100vh - 620px) * 0.225), 34px); }
   .ctl-row .eyebrow { display: flex; align-items: center; min-height: 30px; line-height: 1.2; }
+  .ctl-row .hero-text h1 { margin-top: clamp(12px, calc(14px - (100vh - 620px) * 0.025), 14px); }   /* a long name runs under the boxes: it keeps clear of them */
 }
 @media (max-width: 599px) {
-  .ctl-row .hero-ctl, .ctl-row .hero-text { top: 24px; }
+  .ctl-row .hero-ctl, .ctl-row .hero-text { top: clamp(16px, calc(16px + (100vh - 620px) * 0.1), 24px); }
 }
-@media (max-width: 1199px) and (max-height: 700px) {
-  .ctl-row .hero-ctl, .ctl-row .hero-text { top: 16px; }
-  .ctl-row .hero-text h1 { margin-top: 14px; }                  /* a long name runs under the boxes: it keeps clear of them */
-}
-@media (min-width: 560px) and (max-width: 1199px) and (max-height: 420px) {
+@media (min-width: 560px) and (max-height: 420px) {
   .ctl-row .hero-ctl, .ctl-row .hero-text { top: 12px; }
   .ctl-row .hero-text h1 { margin-top: 4px; }
 }
-@media (min-width: 1200px) and (max-height: 560px) {
-  /* wide but short (a large phone held sideways, a squat window): the text closes up so that it clears the line at the foot */
-  .hero-text { top: 56px; }
-  .hero-text h1 { font-size: clamp(40px, 5.4vw, 54px); margin: 10px 0 14px -0.03em; }
-  .hero-headline { font-size: 15px; line-height: 1.5; }
-  .hero-links { margin-top: 16px; }
-  .hero-links .btn { height: 38px; }
-  .hero-ctl { top: 12px; }
-  .hero-foot, .stage { min-height: 24px; }
+/* A wide window too low for the text beside the figure keeps it on top a little longer: fold.js sets html.hold where
+   that gives the figure larger letters (the same rules as under 1200px, above) */
+@media (min-width: 1200px) and (min-height: 561px) {
+  html.hold .hero-text { top: clamp(52px, calc(52px + (100vh - 620px) * 0.3), 76px); width: min(640px, 100% - 2 * var(--frame)); }
+  html.hold .hero-text h1 {
+    font-size: 54px;
+    margin: clamp(8px, calc(8px + (100vh - 620px) * 0.05), 12px) 0 clamp(12px, calc(12px + (100vh - 620px) * 0.05), 16px) -0.03em;
+  }
+  html.hold .hero-headline { font-size: clamp(15px, calc(15px + (100vh - 620px) * 0.0125), 16px); line-height: clamp(1.5em, calc(1.5em + (100vh - 620px) * 0.01), 1.55em); }
+  html.hold .hero-links { margin-top: clamp(14px, calc(14px + (100vh - 620px) * 0.075), 20px); gap: 8px; }
+  html.hold .hero-links .btn { height: clamp(36px, calc(36px + (100vh - 620px) * 0.025), 38px); padding: 0 16px; font-size: 13.5px; border-radius: 13px; }
+  html.hold .hero-ctl { top: clamp(10px, calc(10px + (100vh - 620px) * 0.025), 12px); }
+  html.hold .hero-foot { font-size: 10px; min-height: clamp(24px, calc(24px + (100vh - 620px) * 0.05), 28px); }
+  html.hold .stage { min-height: clamp(24px, calc(24px + (100vh - 620px) * 0.05), 28px); }
+  html.hold .hero-hint #hintDrag { display: none; }
+  html.hold .ctl-row .hero-ctl, html.hold .ctl-row .hero-text { top: clamp(16px, calc(16px + (100vh - 620px) * 0.225), 34px); }
+  html.hold .ctl-row .eyebrow { display: flex; align-items: center; min-height: 30px; line-height: 1.2; }
+  html.hold .ctl-row .hero-text h1 { margin-top: clamp(12px, calc(14px - (100vh - 620px) * 0.025), 14px); }
 }
-@media (min-width: 1200px) and (max-height: 440px) {
-  .hero-text { top: 44px; }
-  .hero-text h1 { font-size: 40px; margin: 6px 0 8px -0.03em; }
-  .hero-headline { font-size: 14px; line-height: 1.45; }
-  .hero-links { margin-top: 12px; }
-  .hero-links .btn { height: 34px; }
+@media (min-width: 1200px) and (min-height: 501px) and (max-height: 560px) {
+  html.hold .hero-text { width: min(640px, 100% - 2 * var(--frame)); }
+}
+/* For a moment fold.js also lays the figure out with the text as a taller window sets it (html.tall, the rules at the
+   top of the page): a wide window that grows taller than 560px then never makes the figure's letters smaller */
+@media (min-width: 1200px) and (max-height: 560px) {
+  html.tall .hero-text, html.tall .ctl-row .hero-text { top: clamp(100px, 15vh, 172px); width: min(640px, 50vw); }
+  html.tall .hero-text h1, html.tall .ctl-row .hero-text h1 { font-size: clamp(54px, 7.4vw, 116px); margin: 18px 0 26px -0.04em; }
+  html.tall:lang(ko) .hero-text h1 { margin-bottom: 22px; }
+  html.tall .hero-headline { font-size: clamp(16px, 1.35vw, 19px); line-height: 1.55; }
+  html.tall .hero-links { margin-top: 30px; gap: 10px; }
+  html.tall .btn { height: 42px; padding: 0 20px; font-size: 14px; border-radius: 14px; }
+  html.tall .hero-ctl, html.tall .ctl-row .hero-ctl { top: 16px; }
+  html.tall .hero-foot { font-size: 11px; min-height: 32px; }
+  html.tall .stage { min-height: 32px; }
+  html.tall .ctl-row .eyebrow { display: block; min-height: 0; line-height: inherit; }
 }
 
 /* ───────── Sections: a heading, and under it the entries ───────── */
@@ -806,7 +820,9 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
   html, html.eased { scroll-behavior: auto; }
   .rv, .hero-text > * { opacity: 1; transform: none; }
   .blk { opacity: 1; }
-  * { transition-duration: 0.01ms !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; }
+  /* no transitions at all: even a very short one leaves a changed size or place unapplied until the next frame,
+     and the intro measures the text the moment it changes (fold.js) */
+  * { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; }
 }
 /* the page of photos has a short footer: the way back, then the small print */
 .o-page .foot-inner { padding-top: clamp(40px, 5vw, 64px); }

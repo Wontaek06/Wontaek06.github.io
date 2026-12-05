@@ -30,7 +30,10 @@
   var NOTE = '"IBM Plex Mono", "Pretendard Variable", Pretendard, ui-monospace, sans-serif';   // captions: Hangul falls through to Pretendard
   // where the page sets the text beside the figure rather than above it (the same widths as style.css)
   var WIDE = '(min-width: 1200px), (min-width: 560px) and (max-height: 500px)';
-  var H1_MAX = 116;                       // the largest the name grows to there (style.css, .hero-text h1)
+  var BIG = '(min-width: 1200px) and (min-height: 501px)';   // where html.hold may keep the text on top
+  var H1_MAX = 116, HEAD_MAX = 19;        // the largest the name and the line under it grow to there (style.css, .hero-text h1, .hero-headline)
+  var H1_STACK = 54;                      // …and the largest the name grows to with the text on top (style.css, under 1200px)
+  var LEAD = 1.1;                         // the gap between the text and the lines under it, in bead spacings
   var SAFE_TOP = 56, SAFE_BOTTOM = 140;   // kept clear at the top and the foot of the first screen when the page does not say (opts.clear)
   var SUB = 6;                            // tube pieces per residue (an even number)
   var STAGGER = 0.55;                     // how far the C-terminus lags behind the N-terminus while folding
@@ -496,27 +499,26 @@
         return lim;
       }
       for (q = 0; q < 6; q++) sp = Math.max(4, room(geo(sp, notes)));
-      for (q = 0; q < 40 && room(geo(sp, notes)) < sp - 0.01; q++) sp -= 0.2;
-      for (;;) {
-        g = geo(sp, notes); h = (n - 1) * g.pitch + 2 * g.r + (notes ? CAP : 0);
-        if (h <= rh || sp <= minSp || force) break;
-        sp = Math.max(minSp, sp - 0.5);
+      if (room(geo(sp, notes)) < sp - 0.001) {                // the widest spacing at which the lines fit the width, exactly
+        var a0 = 4, b0 = sp;
+        for (q = 0; q < 30; q++) { var c0 = (a0 + b0) / 2; if (room(geo(c0, notes)) >= c0) a0 = c0; else b0 = c0; }
+        sp = a0;
       }
+      // too tall at the spacing the width allows: the largest spacing whose lines fit the height (found exactly, so
+      // that the letters change smoothly with the size of the window, never in steps that go up and down)
+      var lead = reg.lead || 0, tall = function (v) { var g2 = geo(v, notes); return (n - 1) * g2.pitch + 2 * g2.r + (notes ? CAP : 0) + lead * v; };
+      if (!force && tall(sp) > rh && sp > minSp) {
+        var lo = minSp, hi = sp;
+        if (tall(lo) > rh) sp = lo;
+        else { for (q = 0; q < 30; q++) { var mid = (lo + hi) / 2; if (tall(mid) <= rh) lo = mid; else hi = mid; } sp = lo; }
+      }
+      g = geo(sp, notes); h = (n - 1) * g.pitch + 2 * g.r + (notes ? CAP : 0);
+      if (lead) { rh -= lead * sp; reg = { x0: reg.x0, x1: reg.x1, y0: reg.y0 + lead * sp, y1: reg.y1 }; }
       if (force && h > rh && n > 1) {
         var k = Math.max((rh - 2 * g.r) / (n - 1), 2 * g.r + 2) / g.pitch;
         if (k < 1) { g.pitch *= k; h = (n - 1) * g.pitch + 2 * g.r; }
-      } else if (h > rh || sp < minSp - 0.01) return null;
+      } else if (h > rh + 0.01 || sp < minSp - 0.01) return null;
       return { reg: reg, rows: pk.rows, lens: lens, sp: sp, g: g, h: h, notes: notes };
-    }
-    // the number of lines (from..to) that gives the largest letters; when two counts are as good as each other,
-    // the larger (`more`) or the smaller one
-    function choose(reg, from, to, minSp, notes, more) {
-      var best = null, c, k;
-      for (k = from; k <= to; k++) {
-        c = fit(reg, k, minSp, notes);
-        if (c && (!best || c.sp > best.sp * (more ? 0.985 : 1.015))) best = c;
-      }
-      return best;
     }
     // The path from the end of one line (xe, y) round to the start of the next (xs, y + pitch): the far side of one
     // turn of a coil that stands upright and is seen from the front and a little from below. Seen from above, the
@@ -553,6 +555,18 @@
     // the text block's children as they will stand once settled (the text slides into place as the page opens):
     // [right, bottom] of what is written in each, from the top down, in the canvas's own coordinates, and whether it is
     // the name or comes after it
+    // how tall a line's letters are (from the top of the highest to the foot of the lowest the font allows), per pixel
+    // of its size, in el's font; 0 where the browser cannot say
+    var mctx = null;
+    function letterRatio(el) {
+      try {
+        var cs = getComputedStyle(el), m;
+        if (!mctx) mctx = document.createElement('canvas').getContext('2d');
+        mctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' 100px ' + cs.fontFamily;
+        m = mctx.measureText('Hg');
+        return m.fontBoundingBoxAscent > 0 ? (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 100 : 0;
+      } catch (e) { return 0; }
+    }
     function settled() {
       var r = canvas.getBoundingClientRect(), rg = document.createRange(), out = [], i, el, kr, bx, op, opr, seen = 0;
       for (i = 0; i < textEl.children.length; i++) {
@@ -561,7 +575,8 @@
         bx = el.getBoundingClientRect(); op = el.offsetParent; opr = op ? op.getBoundingClientRect() : null;
         seen = el.tagName === 'H1' ? 2 : seen ? 1 : 0;
         out.push([kr.right - r.left - (opr ? bx.left - (opr.left + op.clientLeft + el.offsetLeft) : 0),
-          kr.bottom - r.top - (opr ? bx.top - (opr.top + op.clientTop + el.offsetTop) : 0), seen]);
+          kr.bottom - r.top - (opr ? bx.top - (opr.top + op.clientTop + el.offsetTop) : 0), seen, el,
+          opr ? opr.top + op.clientTop + el.offsetTop - r.top : bx.top - r.top]);
       }
       return out;
     }
@@ -588,6 +603,17 @@
       k = e3(k);
       spacing = l(a.sp, b.sp, k); rb = l(a.rb, b.rb, k); scale = l(a.sc, b.sc, k); fx = l(a.fx, b.fx, k); fy = l(a.fy, b.fy, k);
     }
+    // how much of a point shows while the chain glides: nothing on the text (its boxes, with their margin), fully
+    // FADE pixels away from it, and evenly in between
+    var FADE = 18;
+    function clear(x, y, boxes) {
+      var v = 1, i, c, dx, dy;
+      for (i = 0; i < boxes.length; i++) {
+        c = boxes[i]; dx = Math.max(c[0] - x, 0, x - c[0] - c[2]); dy = Math.max(c[1] - y, 0, y - c[1] - c[3]);
+        v = Math.min(v, clamp01(Math.hypot(dx, dy) / FADE));
+      }
+      return v;
+    }
     // the boxes of what is written in the text block (each button on its own), with a margin
     function textBoxes() {
       var r = canvas.getBoundingClientRect(), rg = document.createRange(), out = [], pad = 10;
@@ -602,67 +628,166 @@
       });
       return out;
     }
-    function layout(moving) {
+    // Just past the width where the page sets the text beside the figure, a window too low for that keeps the text on
+    // top a little longer (html.hold, style.css): the figure is laid out both ways and the text goes beside it only
+    // once that gives its letters at least the size they have under it. So widening a window never makes them smaller.
+    // The layout last aimed at, and the window it was for. A change of layout that is no more than the window's own
+    // change of size (dragging its edge) is followed at once; a jump (the chain moving from under the text to beside
+    // it, or the other way) is a glide. A glide under way takes up each new aim as the window keeps changing.
+    var last = null;
+    function centre(st) { var x = 0, y = 0, m; for (m = 0; m < M; m++) { x += st.x[m]; y += st.y[m]; } return [x / M, y / M]; }
+    function jumps(a, b) {
+      var ca = centre(a.s), cb = centre(b.s);
+      return Math.hypot(cb[0] - ca[0], cb[1] - ca[1]) > 30 + 0.6 * Math.hypot(b.w - a.w, b.h - a.h) || Math.abs(b.s.sp - a.s.sp) > 2.5;
+    }
+    // A wide window lower than 561px closes its text up (style.css); the letters there are never larger than with the
+    // text as a taller window sets it (html.tall, measured for a moment), so that growing taller never shrinks them.
+    var most = Infinity;
+    // Where the text block stood at the last layout. The page can move it without changing its size (a class that
+    // sets it higher, a style the browser applies a moment late), which the size watch below does not see: each
+    // frame looks, and lays the figure out again if it has moved.
+    var textAt = '';
+    function textPos() { return textEl ? textEl.offsetLeft + ',' + textEl.offsetTop + ',' + textEl.offsetWidth + ',' + textEl.offsetHeight : ''; }
+    function layout() {
+      var shown = !reduced && UX.length === M && unf.length === N ? snap() : null;
+      var root = document.documentElement, big = textEl && window.matchMedia && matchMedia(BIG).matches;
+      var low = big && matchMedia('(max-height: 560px)').matches;
+      root.classList.remove('hold'); root.classList.remove('tall'); most = Infinity;
+      if (low) { root.classList.add('tall'); place(); most = spacing; root.classList.remove('tall'); }
+      place();
+      if (big) {
+        var beside = spacing, cap = most;
+        most = Infinity; root.classList.add('hold'); place();
+        if (spacing <= beside + 0.05) { root.classList.remove('hold'); most = cap; place(); }
+      }
+      textAt = textPos();
+      if (!UX.length) return;
+      var was = last, now = performance.now();
+      last = { s: snap(), w: W, h: H };
+      if (!shown || !was) tw = null;
+      else if (jumps(was, last)) { tw = { a: shown, b: last.s, t: now, box: textBoxes() }; glide(0); }
+      else if (tw) { tw.b = last.s; tw.box = textBoxes(); glide(clamp01((now - tw.t) / 1000 / TW)); }
+    }
+    function place() {
       var r = canvas.getBoundingClientRect(), i, k;
       if (r.width < 2 || r.height < 2) return;                 // not on screen yet: keep what there is
-      var from = moving && !reduced && UX.length === M && unf.length === N ? snap() : null;
       W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
       var cw = Math.round(W * dpr), ch = Math.round(H * dpr);
       if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
       var t = textEl ? textEl.getBoundingClientRect() : null, edge = Math.max(20, Math.min(64, W * 0.05));
       // the frame is the text's own left edge, mirrored on the right; the narrowest phones give the figure a little more
-      var gut = W < 360 ? 14 : t ? Math.max(edge, t.left - r.left) : edge;
+      // (from 360px down to 348px a little at a time, so that the room across only ever grows with the window)
+      var base = t ? Math.max(edge, t.left - r.left) : edge, gut = Math.min(base, Math.max(14, 14 + (W - 348) / 2));
       var keep = opts.clear ? opts.clear() : null, ST = keep && keep.top > 0 ? keep.top : SAFE_TOP, SB = keep && keep.bottom > 0 ? keep.bottom : SAFE_BOTTOM;
       var tR = t ? t.right - r.left : W * 0.5, tT = t ? t.top - r.top : ST, tB = t ? t.bottom - r.top : H * 0.45;
-      // beside the text the folded figure may reach a little past the frame, towards the edge of a wide screen
-      var right = W - gut + Math.min(100, gut - edge), side = right - tR - 28 >= 200 && (!window.matchMedia || matchMedia(WIDE).matches);
-      // the figure's own area (beside the text when there is room there, otherwise below it), and the band below the text
-      // (under the text, a gap that reads as a gap: the buttons are the last thing there)
-      var gap = W < 600 ? 14 : 44;
-      var fig = side ? { x0: tR + 28, x1: right, y0: ST + 10, y1: H - SB - 10 } : { x0: gut, x1: W - gut, y0: Math.max(ST, tB) + gap, y1: H - SB - 8 };
+      // Where the page sets the text beside the figure (style.css), the folded figure has its own area there and may
+      // reach a little past the frame, towards the edge of a wide screen
+      var held = document.documentElement.classList.contains('hold');
+      var wideCss = (!window.matchMedia || matchMedia(WIDE).matches) && !held;
+      var right = W - gut + Math.min(100, gut - edge), sideCss = right - tR - 28 >= 200 && wideCss;
       var band = { x0: gut, x1: W - gut, y0: Math.max(ST, tB) + 26, y1: H - SB - 8 };
-      // a screen so low that the text leaves no room under it shows the text alone
-      cramped = !side && fig.y1 - fig.y0 < 60;
-      if (fig.y1 - fig.y0 < 60) fig.y1 = fig.y0 + 60;
 
       // The unfolded chain. Every word has a line of its own wherever that fits, so that every linker crosses from
-      // one line to the next and all of them look alike. It stands in the figure's own area (on a wide screen beside
-      // the text, where the folded figure will be), or else under the text. Only where five lines do not fit do words
-      // share a line (under the text, as few lines as give the letters their full size). Captions go when there is no
-      // height for them.
-      // On a wide screen the lines may also stand under the name, beside the shorter lines of text below it, where
-      // they can be larger (the area that gives the largest letters wins).
-      // On a wide screen the name grows with the width of the window (style.css: up to H1_MAX), and the text under it
-      // moves down. The lines are set as though it had grown already, so that widening the window only ever gives
-      // them more room, never less: their letters only grow with it, or stay as they are.
-      var h1 = side && textEl ? textEl.querySelector('h1') : null, grow = 0;
-      if (h1) { var fs = parseFloat(getComputedStyle(h1).fontSize) || H1_MAX; grow = Math.max(0, (H1_MAX / fs - 1) * h1.getBoundingClientRect().height); }
-      var L = fit(fig, nWords, side ? 21 : 15, hasNote), ink = side && textEl ? settled() : [];
-      var tL = t ? t.left - r.left : gut, wider = h1 ? H1_MAX / (parseFloat(getComputedStyle(h1).fontSize) || H1_MAX) : 1;
-      for (k = 0; k < ink.length; k++) if (h1 && ink[k][2] >= 1) {
-        ink[k][1] += grow;
-        if (ink[k][2] === 2) ink[k][0] = tL + (ink[k][0] - tL) * wider;   // the name itself also grows wider
+      // one line to the next and all of them look alike. It stands under the text (with a gap above it that grows with
+      // the letters, LEAD), or, where the page sets the text beside the figure, beside it: beside all of it, or under
+      // one of its lines and beside the shorter ones below, wherever its letters are largest. Only where five lines fit
+      // nowhere do words share a line, or the captions go.
+      // Making the window larger, wider or taller, must never make the letters smaller. But the name and the line under
+      // it grow with the width (style.css, .hero-text h1 and .hero-headline, up to their largest sizes) and push what
+      // follows them down, and a phone's text stands a little higher than a tablet's (style.css, under 600px). So the
+      // letters are sized as though all of that had happened already (`grown`), and the lines then stand in the room
+      // there really is. (The text's spacing grows with the height of the window more slowly than the window does.)
+      var ink = textEl ? settled() : [], grow = 0, tL = t ? t.left - r.left : gut, el2, mx, fs;
+      var tallWide = wideCss && (matchMedia('(min-width: 1200px) and (min-height: 561px)').matches || document.documentElement.classList.contains('tall'));
+      var h1Max = tallWide ? H1_MAX : matchMedia('(min-width: 560px) and (max-height: 420px)').matches ? 0 : H1_STACK;
+      var reals = ink.map(function (a) { return a.slice(); });
+      // A line of letters is as tall as its size, and so is what it writes from the top of its box down: both scale
+      // with the letters from the box's top (and from the text's left edge across). What follows moves down by as
+      // much as the box grows.
+      for (k = 0; k < ink.length; k++) {
+        el2 = ink[k][3]; mx = el2.tagName === 'H1' ? h1Max : el2.classList.contains('hero-headline') && tallWide ? HEAD_MAX : 0;
+        fs = mx ? parseFloat(getComputedStyle(el2).fontSize) : 0;
+        if (fs && mx >= fs) {
+          var bh = el2.getBoundingClientRect().height, lr = parseFloat(getComputedStyle(el2).lineHeight) / fs, cr = letterRatio(el2);
+          // its last line's letters at the largest size: the browser measures them in whole pixels, and those
+          // would make the letters of the figure step up and down as the window widens; the font's own measures do not
+          ink[k][1] = cr && lr ? ink[k][4] + grow + bh * mx / fs - (lr - cr) / 2 * mx : ink[k][4] + grow + (ink[k][1] - ink[k][4]) * mx / fs;
+          ink[k][0] = tL + (ink[k][0] - tL) * mx / fs;
+          grow += (mx / fs - 1) * bh;
+        } else ink[k][1] += grow;
       }
-      for (k = 0; k < ink.length - 1; k++) {
-        var reach2 = -1e9, c2, k2;
-        for (k2 = k + 1; k2 < ink.length; k2++) reach2 = Math.max(reach2, ink[k2][0]);
-        c2 = fit({ x0: reach2 + 48, x1: right, y0: ink[k][1] + 28, y1: fig.y1 }, nWords, 21, hasNote);
-        if (c2 && (!L || c2.sp > L.sp * 1.02)) L = c2;
+      var hero = document.getElementById('hero');
+      if (!wideCss && W < 600) grow += (hero && hero.classList.contains('ctl-row') ? 10 : 18) * clamp01((H - 620) / 80);
+      // From 600px the navigation bar is 4px taller (style.css, .bar), and the line at the foot stands on it.
+      var lift = W < 600 ? 4 : 0;
+      // fit the lines in the grown area and stand them in the real one
+      function cand(real, grown, minSp) {
+        var c = fit({ x0: grown.x0, x1: grown.x1, y0: grown.y0, y1: grown.y1 - lift, lead: grown.lead }, nWords, minSp, hasNote);
+        if (c) { c.src = real; c.reg = real.lead ? { x0: real.x0, x1: real.x1, y0: real.y0 + real.lead * c.sp, y1: real.y1 } : real; }
+        return c;
       }
-      // …and on a screen only just wide enough for the figure beside the text, under the text as on a narrower one,
-      // as long as the letters are larger there: so that widening the window never makes them suddenly smaller
-      if (side) {
-        var under = fit({ x0: gut, x1: W - gut, y0: Math.max(ST, tB + grow) + gap, y1: H - SB - 8 }, nWords, 15, hasNote);
-        if (under && (!L || L.sp < under.sp * 0.98)) L = under;
+      // a layout set at a smaller spacing than its own largest (in the same area; `src` is that area before its gap)
+      function at(c, sp) {
+        var src = c.src || c.reg;
+        c.sp = sp; c.g = geo(sp, c.notes); c.h = (c.rows.length - 1) * c.g.pitch + 2 * c.g.r + (c.notes ? CAP : 0);
+        c.reg = src.lead ? { x0: src.x0, x1: src.x1, y0: src.y0 + src.lead * sp, y1: src.y1 } : src;
       }
-      if (!L && side) L = fit(band, nWords, 21, hasNote);
-      if (!L && side) L = choose(band, 1, Math.min(nWords, 4), 21, hasNote, false);
-      if (!L) L = choose(fig, 1, nWords, 15, hasNote, true);
-      if (!L && hasNote) L = choose(fig, 1, nWords, 13, false, true);
+      // the furthest right anything is written in the text block from its k-th part down
+      function rightmost(a, k0) { var m = -1e9, j; for (j = k0; j < a.length; j++) m = Math.max(m, a[j][0]); return m; }
+      var L = null, kind = '', y1s = H - SB - 10;
+      function better(c, nm) { if (c && (!L || c.sp > L.sp)) { L = c; kind = nm; } }
+      var under = function (dy) { return { x0: gut, x1: W - gut, y0: Math.max(ST, tB + dy), y1: H - SB - 8, lead: LEAD }; };
+      var figBox = { x0: tR + 28, x1: right, y0: ST + 10, y1: y1s };
+      if (sideCss) {
+        // (sized as though the text reached as far right as it ever does, style.css .hero-text: just past 1240px its
+        // right edge moves right faster than the window widens)
+        better(cand(figBox, { x0: Math.max(tR, tL + 640) + 28, x1: right, y0: ST + 10, y1: y1s }, 21), 'fig');
+        for (k = 0; k < ink.length - 1; k++)
+          better(cand({ x0: rightmost(reals, k + 1) + 48, x1: right, y0: reals[k][1] + 28, y1: y1s }, { x0: rightmost(ink, k + 1) + 48, x1: right, y0: ink[k][1] + 28, y1: y1s }, 21), 'name' + k);
+        better(cand(under(0), under(grow), 21), 'under');
+      } else better(cand(under(0), under(grow), 15), 'under');
       if (!L) {
-        L = fit(fig, nWords, 0, false, true);   // nothing fits: one word to a line, as large as the width allows
-        if (!side && L.h > fig.y1 - fig.y0 + 0.5) cramped = true;   // and when even that is taller than its area, the text alone
+        // Five lines fit nowhere (a low screen). Then lines may hold more than one word, and the captions may go: the
+        // words stand where their letters are largest, but never larger than the least the layouts above allow (`capSp`),
+        // so that the letters still only grow as the window does, also where it becomes large enough for those.
+        var capSp = sideCss ? 21 : 15, alts = [], best2 = 0;
+        var alt = function (real, grown, n, notes, minSp) {
+          var c = fit({ x0: grown.x0, x1: grown.x1, y0: grown.y0, y1: grown.y1 - lift, lead: grown.lead }, n, minSp, notes);
+          if (c) { c.src = real; alts.push(c); best2 = Math.max(best2, c.sp); }
+        };
+        var pick = function () {
+          var want = Math.min(capSp, best2), j;
+          for (j = 0; j < alts.length && !L; j++) if (alts[j].sp >= want - 0.01) L = alts[j];   // the first of them, in that order, that gets there
+          if (L) { at(L, want); kind = 'alt'; }
+        };
+        if (sideCss) {
+          // A phone on its side. Under the text in fewer lines only at the size the layouts above ask for; otherwise
+          // beside the text, where the folded figure stands, in as many lines as give the largest letters: with the
+          // captions wherever they fit at all, and only then without them.
+          var bandG = { x0: band.x0, x1: band.x1, y0: Math.max(ST, tB + grow) + 26, y1: band.y1 };
+          alt(band, bandG, nWords, hasNote, 21);
+          for (k = 1; k <= Math.min(nWords, 4); k++) alt(band, bandG, k, hasNote, 21);
+          for (k = nWords; k >= 1; k--) alt(figBox, figBox, k, hasNote, 15);
+          pick();
+          if (!L && hasNote) { for (k = nWords; k >= 1; k--) alt(figBox, figBox, k, false, 13); pick(); }
+        } else {
+          // a word to a line, with captions or without them, before words share a line
+          alt(under(0), under(grow), nWords, hasNote, 8);
+          if (hasNote) alt(under(0), under(grow), nWords, false, 8);
+          for (k = nWords - 1; k >= 1; k--) alt(under(0), under(grow), k, hasNote, 8);
+          if (hasNote) for (k = nWords - 1; k >= 1; k--) alt(under(0), under(grow), k, false, 8);
+          pick();
+        }
       }
+      // nothing fits: one word to a line, as large as the width allows
+      if (!L) { L = fit(sideCss ? figBox : under(0), nWords, 0, false, true); kind = 'forced'; }
+      if (L.sp > most) at(L, most);
+      // the figure's own area: beside the text where the chain is, or where the page sets the text beside it; otherwise below it
+      var side = sideCss;
+      var fig = side ? figBox : { x0: gut, x1: W - gut, y0: Math.max(ST, tB) + 14, y1: H - SB - 8 };
+      // a screen so low that the text leaves no room under it shows the text alone
+      cramped = !side && (fig.y1 - fig.y0 < 60 || kind === 'forced' && L.h > fig.y1 - fig.y0 + 0.5);
+      if (fig.y1 - fig.y0 < 60) fig.y1 = fig.y0 + 60;
       var g = L.g, n = L.rows.length;
       // height that is left over goes between the lines: the far side of each turn then falls further on its way back
       if (n > 1) { var more = Math.min(0.7 * (L.reg.y1 - L.reg.y0 - L.h) / (n - 1), 0.9 * L.sp); if (more > 0) { g.pitch += more; L.h += more * (n - 1); } }
@@ -750,7 +875,6 @@
       if (side && t) fy += ((tT + tB) / 2 - fy) * 0.45;        // beside the text the bundle sits nearer its level than mid-screen
       fy = Math.max(fig.y0 + half, Math.min(fig.y1 - half, fy));
       ways();
-      if (from) { tw = { a: from, b: snap(), t: performance.now(), box: textBoxes() }; glide(0); } else tw = null;
     }
 
     // ───────── the way round the text ─────────
@@ -836,6 +960,7 @@
 
     function frame(now) {
       if (!visible) { lastT = (now - t0) / 1000; requestAnimationFrame(frame); return; }
+      if (textEl && textPos() !== textAt) layout();
       var time = (now - t0) / 1000, dt = Math.max(0.001, Math.min(0.05, time - lastT)); lastT = time;
       var i, j, d, m;
       if (!UX.length) { requestAnimationFrame(frame); return; }   // nothing has been laid out yet
@@ -888,6 +1013,7 @@
           else { qx = ux + (fx - ux) * kp; qy = uy + (fy - uy) * kp; }
         }
         qx += x1 * scale * persp * kg + UZ[m] * swx * (1 - ki); qy += y2 * scale * persp * kg + (wob + (1 - ap) * 9 + UZ[m] * swy) * (1 - ki);
+        if (cut) ap *= clear(qx, qy, cut);                    // while it glides, what comes near the text fades out
         Q.push({
           x: qx,
           y: qy,
@@ -956,11 +1082,6 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       if (cramped) { if (opts.onProgress) opts.onProgress(e, false); requestAnimationFrame(frame); return; }
-      if (cut && cut.length) {                                // while the chain moves, nothing of it is drawn over the text
-        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H);
-        cut.forEach(function (c) { ctx.rect(c[0] + c[2], c[1], -c[2], c[3]); });
-        ctx.clip('evenodd');
-      }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
       // Annotation track under the unfolded sequence: what each stretch of letters spells.
@@ -979,6 +1100,7 @@
           mid = Math.max(tw + 4, Math.min(W - tw - 4, mid));
           for (k = i0; k < i1 && unf[k + 1][0] < mid; k++);
           var ym = k < i1 ? unf[k][1] + (unf[k + 1][1] - unf[k][1]) * clamp01((mid - unf[k][0]) / ((unf[k + 1][0] - unf[k][0]) || 1)) : unf[i1][1];
+          ctx.globalAlpha = fade * (cut ? clear(mid, ym + rb + 12, cut) : 1);
           ctx.fillText(text.toUpperCase(), mid, Math.round(ym + rb + 12));
         });
         if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
@@ -1090,7 +1212,6 @@
           ctx.globalAlpha = 1;
         }
       }
-      if (cut && cut.length) ctx.restore();
       if (over && !dragging) pick();                              // the picture moves under a pointer at rest, too
       if (opts.onProgress) opts.onProgress(e, true);          // how far the fold has come, and that the figure is drawn
       requestAnimationFrame(frame);
@@ -1137,12 +1258,14 @@
     });
     canvas.addEventListener('pointerleave', function () { over = false; pointer = null; tip.style.opacity = 0; });
     window.addEventListener('scroll', progress, { passive: true });
-    window.addEventListener('resize', function () { layout(true); progress(); });
+    window.addEventListener('resize', function () { layout(); progress(); });
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (en) { visible = en[0].isIntersecting; }).observe(hero);
     }
     // The text block changes size with the language and when the web fonts arrive; the figure makes room each time.
     if ('ResizeObserver' in window) { var ro = new ResizeObserver(layout); if (textEl) ro.observe(textEl); ro.observe(canvas); }
+    // …and fonts that arrive late can change the length of its lines without changing its size
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { layout(); });
     // the page's colours also follow the system's light/dark setting, which can change while the page is open
     var scheme = window.matchMedia('(prefers-color-scheme: dark)'), again = function () { requestAnimationFrame(readColors); };
     if (scheme.addEventListener) scheme.addEventListener('change', again); else if (scheme.addListener) scheme.addListener(again);
