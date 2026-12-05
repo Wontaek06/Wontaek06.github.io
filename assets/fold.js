@@ -567,11 +567,15 @@
       cramped = !side && fig.y1 - fig.y0 < 60;
       if (fig.y1 - fig.y0 < 60) fig.y1 = fig.y0 + 60;
 
-      // The unfolded chain. On a wide screen it runs below the text, across the page, on as few lines as give the
-      // letters their full size; otherwise it stands in the figure's own area, usually one word to a line. Captions
-      // go when there is no height for them.
+      // The unfolded chain. Every word has a line of its own wherever that fits, so that every linker crosses from
+      // one line to the next and all of them look alike. It stands in the figure's own area (on a wide screen beside
+      // the text, where the folded figure will be), or else under the text. Only where five lines do not fit do words
+      // share a line (under the text, as few lines as give the letters their full size). Captions go when there is no
+      // height for them.
       var L = null;
-      if (side) L = choose(band, 1, Math.min(nWords, 4), 21, hasNote, false);
+      L = fit(fig, nWords, side ? 21 : 15, hasNote);
+      if (!L && side) L = fit(band, nWords, 21, hasNote);
+      if (!L && side) L = choose(band, 1, Math.min(nWords, 4), 21, hasNote, false);
       if (!L) L = choose(fig, 1, nWords, 15, hasNote, true);
       if (!L && hasNote) L = choose(fig, 1, nWords, 13, false, true);
       if (!L) {
