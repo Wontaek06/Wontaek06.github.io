@@ -59,8 +59,8 @@
 
   // Pictures keep their own shape and are set in lines like words in a justified paragraph: every picture of a line
   // has the same height, and every line fills the width. Of all the ways to divide the pictures (in their order) over
-  // lines, the one whose lines come closest to a comfortable height is kept. Only a note of a single picture may leave
-  // width over, when filling it would make that picture far too tall.
+  // lines, the one whose lines come closest to a comfortable height is kept. A note of a single picture keeps it
+  // about the size of the pictures in other notes and leaves the rest of the width.
   var GAP = 12;
   function lay(g) {
     var figs = [].slice.call(g.children), n = figs.length, W = g.getBoundingClientRect().width - 0.5, best = null;
@@ -71,9 +71,12 @@
       var sum = 0, q, h, fill = true;
       for (q = a; q <= b; q++) sum += rs[q];
       h = (W - (b - a) * gap) / sum;
-      // a single picture: on a phone it fills the width unless it would stand taller than most of the screen
-      var cap = W < 600 ? Math.max(H * 2.2, (window.innerHeight || 700) * 0.8) : H * 2.2;
-      if (n === 1 && h > cap) { h = cap; fill = false; }
+      // a single picture stands about as large as the pictures of other notes: upright, one column wide (half the
+      // width on a phone, a third on a wide screen); lying, the comfortable line height
+      if (n === 1) {
+        var col = W < 600 ? (W - gap) / 2 : (W - 2 * gap) / 3;
+        h = Math.min(h, rs[0] < 1 ? col / rs[0] : H); fill = false;
+      }
       return { a: a, b: b, h: h, fill: fill, cost: Math.pow(Math.log(h / H), 2) * (h > H ? 1.4 : 1) + 0.04 };
     }
     (function go(a, lines, cost) {
