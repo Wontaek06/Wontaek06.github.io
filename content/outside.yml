@@ -23,8 +23,8 @@ intro_ko: ""
 
 posts:
   - date: 2026-11
-    title: Mural volunteering · My drawing
-    title_ko: 벽화 봉사 · 직접 그린 그림
+    title: Time with color
+    title_ko: 색을 칠하는 시간
     media:
       - video: videos/outside/2026-11-mural-clip.mp4
         poster: images/outside/2026-11-mural-clip-poster.jpg
@@ -32,8 +32,8 @@ posts:
         place_ko: 대구달성소방서
       - src: images/outside/2026-11-drawing-1.jpg
   - date: 2026-08
-    title: USA
-    title_ko: 미국
+    title: A California summer
+    title_ko: 캘리포니아의 여름
     media:
       - src: images/outside/2026-08-golden-gate.jpg
       - src: images/outside/2026-08-google.jpg
@@ -49,8 +49,8 @@ posts:
         poster: images/outside/2026-08-clip-1-poster.jpg
       - src: images/outside/2026-08-market.jpg
   - date: 2026-05
-    title: Ulsan
-    title_ko: 울산
+    title: With friends in Ulsan
+    title_ko: 친구들과 울산에서
     media:
       - src: images/outside/undated-1.jpg
       - src: images/outside/undated-2.jpg
