@@ -580,66 +580,224 @@
       }
       return out;
     }
-    // When the window changes size the chain glides from where it is drawn to its new place and size rather than
-    // jumping there (most of all where it moves from under the text to beside it). `tw` holds the two and the start.
-    var tw = null, TW = 0.7;
+    // ───────── a change of layout: one picture turns into the other ─────────
+    // When the window changes size the chain follows it at once, as long as its layout changes no more than the window
+    // does (dragging its edge). Where it changes more (the chain moving from under the text to beside it, or back; the
+    // text growing or shrinking with it), the text and the chain move from what is drawn to their new places together,
+    // over TW seconds, setting off gently and settling gently: the chain changes its shape on the way and the text its
+    // place and size, so that the one picture turns into the other. Nothing is hidden on the way and nothing passes over
+    // the text: the chain goes round it (see plan). `tw` holds where the two set off from, where they go, and when.
+    var tw = null, TW = 1, noteA = 1, capW = 0;
     function snap() {
       return { x: UX.slice(), y: UY.slice(), d: UD.slice(), z: UZ.slice(), u: unf.map(function (a) { return a.slice(); }),
-        sp: spacing, rb: rb, sc: scale, fx: fx, fy: fy };
+        sp: spacing, rb: rb, sc: scale, fx: fx, fy: fy, cl: capLim.slice(), nt: noteA, cw: capW };
     }
-    // A point on its way goes round the text rather than across it: going up (from under the text to beside it) it
-    // moves sideways first and rises late; going down, the other way round. Whatever still passes the text is hidden
-    // behind it (see frame: the text's boxes are cut out of the drawing while the chain moves).
-    function glide(k) {                                        // draw the state k (0 to 1) of the way from tw.a to tw.b
-      var a = tw.a, b = tw.b, m, i, e3 = function (v) { v = clamp01(v); return v * v * (3 - 2 * v); };
-      var early = e3(k / 0.6), late = e3((k - 0.4) / 0.6), l = function (p, q, f) { return p + (q - p) * f; };
-      function xy(ax, ay, bx, by, out, j) {
-        var up = by < ay; out[0][j] = l(ax, bx, up ? early : late); out[1][j] = l(ay, by, up ? late : early);
-      }
-      var o = [UX, UY];
-      for (m = 0; m < M; m++) { xy(a.x[m], a.y[m], b.x[m], b.y[m], o, m); UD[m] = l(a.d[m], b.d[m], e3(k)); UZ[m] = l(a.z[m], b.z[m], e3(k)); }
-      var u = [[], []];
-      for (i = 0; i < N; i++) { xy(a.u[i][0], a.u[i][1], b.u[i][0], b.u[i][1], u, i); unf[i] = [u[0][i], u[1][i]]; }
-      k = e3(k);
-      spacing = l(a.sp, b.sp, k); rb = l(a.rb, b.rb, k); scale = l(a.sc, b.sc, k); fx = l(a.fx, b.fx, k); fy = l(a.fy, b.fy, k);
-    }
-    // how much of a point shows while the chain glides: nothing on the text (its boxes, with their margin), fully
-    // FADE pixels away from it, and evenly in between
-    var FADE = 18;
-    function clear(x, y, boxes) {
-      var v = 1, i, c, dx, dy;
-      for (i = 0; i < boxes.length; i++) {
-        c = boxes[i]; dx = Math.max(c[0] - x, 0, x - c[0] - c[2]); dy = Math.max(c[1] - y, 0, y - c[1] - c[3]);
-        v = Math.min(v, clamp01(Math.hypot(dx, dy) / FADE));
-      }
-      return v;
-    }
-    // the boxes of what is written in the text block (each button on its own), with a margin
-    function textBoxes() {
-      var r = canvas.getBoundingClientRect(), rg = document.createRange(), out = [], pad = 10;
-      if (!textEl) return out;
+    // The text block, part by part (each button on its own), as the page lays it out: where it stands (l, t), how large
+    // it is (s: a line's letters, a button's height) and where what it writes lies in it (k: a box [left, top, right,
+    // bottom] for each of its lines, or the button), in the canvas's own coordinates. Read with nothing moved (see layout).
+    var txtLast = null, txtSig = null;
+    function txtRead() {
+      var out = [], rg = document.createRange(), base = canvas.offsetParent;
+      if (!textEl || !base) return out;
       [].forEach.call(textEl.children, function (el) {
-        var list = el.children.length && [].every.call(el.children, function (c) { return /^(A|BUTTON)$/.test(c.tagName); }) ? [].slice.call(el.children) : [el];
-        list.forEach(function (c) {
-          var b;
-          if (c === el) { rg.selectNodeContents(el); b = rg.getBoundingClientRect(); } else b = c.getBoundingClientRect();
-          if (b.width && b.height) out.push([b.left - r.left - pad, b.top - r.top - pad, b.width + 2 * pad, b.height + 2 * pad]);
+        var kids = el.children.length && [].every.call(el.children, function (c) { return /^(A|BUTTON)$/.test(c.tagName); });
+        (kids ? [].slice.call(el.children) : [el]).forEach(function (c) {
+          var l = -canvas.offsetLeft, t = -canvas.offsetTop, n = c, b, k, s;
+          while (n && n !== base) { l += n.offsetLeft; t += n.offsetTop; n = n.offsetParent; }
+          if (!n || !c.offsetHeight) return;
+          b = c.getBoundingClientRect();
+          if (kids) { s = c.offsetHeight; k = [[0, 0, b.width, b.height]]; }
+          else {
+            rg.selectNodeContents(c); k = [];
+            [].forEach.call(rg.getClientRects(), function (q) {
+              if (!q.width || !q.height) return;
+              var x0 = q.left - b.left, y0 = q.top - b.top, x1 = q.right - b.left, y1 = q.bottom - b.top, j;
+              for (j = 0; j < k.length; j++) if (y0 < k[j][3] - 1 && y1 > k[j][1] + 1) break;   // the same line
+              if (j < k.length) k[j] = [Math.min(k[j][0], x0), Math.min(k[j][1], y0), Math.max(k[j][2], x1), Math.max(k[j][3], y1)];
+              else k.push([x0, y0, x1, y1]);
+            });
+            if (!k.length) return;
+            s = parseFloat(getComputedStyle(c).fontSize) || 16;
+          }
+          out.push({ el: c, l: l, t: t, s: s, k: k });
         });
       });
       return out;
     }
+    // the text as drawn at the part f (0 to 1) of its way from tw.ta to tw.tb: each part moved and scaled from where
+    // the page lays it out (`at`); and so set on the page (with no transition of its own while it moves)
+    function txtAt(f) {
+      return tw.tb.map(function (b) {
+        var a = b, i;
+        for (i = 0; i < tw.ta.length; i++) if (tw.ta[i].el === b.el) a = tw.ta[i];
+        return { el: b.el, l: a.l + (b.l - a.l) * f, t: a.t + (b.t - a.t) * f, s: a.s + (b.s - a.s) * f, at: b };
+      });
+    }
+    function txtSet(list) {
+      list.forEach(function (d) {
+        var b = d.at, k = d.s / b.s, x = d.l - b.l, y = d.t - b.t;
+        d.el.style.transform = Math.abs(x) < 0.01 && Math.abs(y) < 0.01 && Math.abs(k - 1) < 1e-4 ? '' :
+          'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) scale(' + k.toFixed(5) + ')';
+      });
+    }
+    // (while it moves, the part's own transitions of its place, and when it fades in, of its opacity, are set aside; its
+    // fading in as the page opens goes on)
+    function txtHold(list, on, fade) {
+      list.forEach(function (d) {
+        var st = d.el.style;
+        st.transform = '';
+        if (!on) { st.transformOrigin = ''; st.transitionProperty = ''; st.opacity = ''; return; }
+        st.transformOrigin = '0 0';
+        if (!st.transitionProperty) st.transitionProperty = getComputedStyle(d.el).transitionProperty.split(/\s*,\s*/)
+          .filter(function (x) { return x !== 'transform' && x !== 'all' && !(fade && x === 'opacity'); }).join(', ') || 'none';
+      });
+    }
+    function txtFade(list, a) { list.forEach(function (d) { d.el.style.opacity = a < 0.999 ? a.toFixed(3) : ''; }); }
+    // the boxes of what the text writes, as drawn so: [left, top, right, bottom], a line at a time
+    function txtBoxes(list) {
+      var out = [];
+      list.forEach(function (d) { var b = d.at, k = d.s / b.s; b.k.forEach(function (q) { out.push([d.l + q[0] * k, d.t + q[1] * k, d.l + q[2] * k, d.t + q[3] * k]); }); });
+      return out;
+    }
+    // Text and chain move together, or one of them a little ahead of the other: MOVES says when the chain starts and
+    // ends, and when the text does, as parts of TW. Where the text grows, the chain would rather make room for it
+    // first; where it shrinks, the chain would rather follow it into the room it leaves (LATE: how much the plan minds
+    // each way, for text that grows, keeps its size, shrinks).
+    // When what the text says changes (the other language) it is not moved from where it was, which was other words: it
+    // stands where it will be at once, and the chain moves away from it. Where the chain would still be in its way at
+    // first, the new words come in only once the chain is clear of them (FADE: when the chain moves and when they come in).
+    var MOVES = [[0, 1, 0, 1], [0, 0.75, 0.25, 1], [0.25, 1, 0, 0.75], [0, 0.6, 0.4, 1], [0.4, 1, 0, 0.6]], FADE = [0, 0.6, 0.45, 1];
+    var LATE = [[1, 0, 3, 1, 4], [0, 1, 1, 2, 2], [1, 3, 0, 4, 1]];
+    // [the chain's part of its way, the text's part of its way, how much of the text shows] at the moment k
+    function phase(k) {
+      var mv = tw.fade ? FADE : MOVES[tw.o], c = soft(clamp01((k - mv[0]) / (mv[1] - mv[0]))), f = soft(clamp01((k - mv[2]) / (mv[3] - mv[2])));
+      return tw.fade ? [c, 1, f] : [c, f, 1];
+    }
+    // Each point of the chain goes from where it was drawn to its new place along the curve
+    //     going up:   x = ax + dx·(1 − (1 − t)^p),  y = ay + dy·t^p              (across first, then up)
+    //     going down: x = ax + dx·t^p,              y = ay + dy·(1 − (1 − t)^p)  (down first, then across)
+    // (p = 1 is the straight way, and the larger p, the squarer the corner it turns), at an even pace along it.
+    var gx = 0, gy = 0, PMAX = 7, GAP = 8, KS = 24;
+    function along(ax, ay, dx, dy, p, tab, o, c) {
+      var t = p > 1.001 ? pace(tab, o, c) : c, f = 1 - Math.pow(1 - t, p), g = Math.pow(t, p);
+      if (dy < 0) { gx = ax + dx * f; gy = ay + dy * g; } else { gx = ax + dx * g; gy = ay + dy * f; }
+    }
+    function table(tab, o, dx, dy, p) { if (dy < 0) lengths(tab, o, dx, dy, p); else lengths(tab, o, dy, dx, p); }
+    // The plan: of the ways in MOVES, the one that keeps every residue clear of what is written (by GAP more than its
+    // radius at every moment, and the captions under the words too) with the gentlest curves; each residue gets the
+    // smallest p that does, and its neighbours nearly the same, so that the chain moves as one piece. As the window
+    // keeps changing on the way, the curves are worked out again for the new places (the way, `only`, kept): they
+    // change as little as the places do.
+    function plan(only) {
+      var a = tw.a, b = tw.b, best = null, o, i, j, n, lo, hi, mid, w, cap = tw.cap = [], grows = 0, late;
+      parts.forEach(function (pt) { if (note(pt)) for (i = pt.start; i < pt.start + pt.len; i++) cap[i] = true; });
+      tw.tb.forEach(function (d) { for (var q = 0; q < tw.ta.length; q++) if (tw.ta[q].el === d.el) grows += d.s / tw.ta[q].s - 1; });
+      late = LATE[grows > 0.05 ? 0 : grows < -0.05 ? 2 : 1];
+      var shows = a.nt > 0.01 || b.nt > 0.01;
+      function clearOf(i, p, bx, cs, rr, sp) {
+        var ax = a.u[i][0], ay = a.u[i][1], dx = b.u[i][0] - ax, dy = b.u[i][1] - ay, j2, c, q, r, y0, y1, h;
+        if (p > 1.001) table(rt, 0, dx, dy, p);
+        for (j2 = 0; j2 < cs.length; j2++) {
+          along(ax, ay, dx, dy, p, rt, 0, cs[j2]); r = rr[j2];
+          for (c = 0; c < bx[j2].length; c++) {
+            q = bx[j2][c];
+            if (gx > q[0] - r && gx < q[2] + r && gy > q[1] - r && gy < q[3] + r) return false;
+            if (shows && cap[i]) {                             // the caption under it
+              y0 = gy + r - GAP + 5; y1 = y0 + 14; h = sp[j2] / 2 + 4;
+              if (gx > q[0] - h && gx < q[2] + h && y1 > q[1] - 4 && y0 < q[3] + 4) return false;
+            }
+          }
+        }
+        return true;
+      }
+      var o0 = only == null ? 0 : only, o1 = only == null && !tw.fade ? MOVES.length : o0 + 1;
+      for (o = o0; o < o1; o++) {
+        var bx = [], cs = [], rr = [], sp = [], pr = [], cost = late[o], fails = 0;
+        tw.o = o;
+        for (j = 1; j < KS; j++) {
+          var ph = phase(j / KS);
+          cs.push(ph[0]); rr.push(a.rb + (b.rb - a.rb) * ph[0] + GAP); sp.push(a.sp + (b.sp - a.sp) * ph[0]); bx.push(ph[2] > 0.02 ? txtBoxes(txtAt(ph[1])) : []);
+        }
+        for (i = 0; i < N; i++) {
+          if (clearOf(i, 1, bx, cs, rr, sp)) { pr.push(1); continue; }
+          if (!clearOf(i, PMAX, bx, cs, rr, sp)) { pr.push(PMAX); fails++; continue; }
+          lo = 1; hi = PMAX;
+          for (n = 0; n < 10; n++) { mid = (lo + hi) / 2; if (clearOf(i, mid, bx, cs, rr, sp)) hi = mid; else lo = mid; }
+          pr.push(hi); cost += hi - 1;
+        }
+        cost += 100 * fails;
+        if (!best || cost < best.cost) best = { o: o, p: pr, cost: cost, fails: fails };
+      }
+      // neighbours of a residue that swings wide swing a little less wide each
+      w = best.p;
+      for (i = 1; i < N; i++) w[i] = Math.max(w[i], 1 + (w[i - 1] - 1) * 0.85);
+      for (i = N - 2; i >= 0; i--) w[i] = Math.max(w[i], 1 + (w[i + 1] - 1) * 0.85);
+      tw.o = best.o; tw.fails = best.fails; tw.pm = [];
+      for (n = 0; n < M; n++) { var s2 = n / SUB, i0 = Math.min(N - 1, Math.floor(s2)), i1 = Math.min(N - 1, i0 + 1); tw.pm.push(w[i0] + (w[i1] - w[i0]) * (s2 - i0)); }
+      tables();
+    }
+    function tables() {                                      // how far along its curve each point is at each t
+      var a = tw.a, b = tw.b, m;
+      tw.tab = tw.tab || [];
+      for (m = 0; m < M; m++) if (tw.pm[m] > 1.001) table(tw.tab, m * RS, b.x[m] - a.x[m], b.y[m] - a.y[m], tw.pm[m]);
+    }
+    // draw the state k (0 to 1) of the way from tw.a to tw.b, and set the text as it stands then
+    function glide(k) {
+      var a = tw.a, b = tw.b, ph = phase(k), c = ph[0], m, i, l = function (p, q) { return p + (q - p) * c; };
+      for (m = 0; m < M; m++) {
+        along(a.x[m], a.y[m], b.x[m] - a.x[m], b.y[m] - a.y[m], tw.pm[m], tw.tab, m * RS, c);
+        UX[m] = gx; UY[m] = gy; UD[m] = l(a.d[m], b.d[m]); UZ[m] = l(a.z[m], b.z[m]);
+      }
+      spacing = l(a.sp, b.sp); rb = l(a.rb, b.rb); scale = l(a.sc, b.sc); fx = l(a.fx, b.fx); fy = l(a.fy, b.fy);
+      noteA = l(a.nt, b.nt); showNote = noteA > 0.01; capW = l(a.cw, b.cw);
+      // What the plan has not foreseen (the window still changing on the way) cannot bring the chain onto the text
+      // either: a point that would come nearer to what is written than its radius and a little more (or its caption,
+      // under it) is held at that distance, on the side it is nearest.
+      var bx = ph[2] > 0.02 ? txtBoxes(txtAt(ph[1])) : [], j, q, x, y, r0, cp, dl, dr, du, dd, mn;
+      if (bx.length) for (m = 0; m < M; m++) {
+        r0 = rb * (1 - DEEP * UD[m]) + 4; cp = showNote && tw.cap[Math.round(m / SUB)] ? 19 : 0;
+        for (j = 0; j < bx.length; j++) {
+          q = bx[j]; x = UX[m]; y = UY[m];
+          if (x <= q[0] - r0 || x >= q[2] + r0 || y <= q[1] - r0 - cp || y >= q[3] + r0) continue;
+          dl = x - q[0] + r0; dr = q[2] + r0 - x; du = y - q[1] + r0 + cp; dd = q[3] + r0 - y; mn = Math.min(dl, dr, du, dd);
+          if (mn === dl) UX[m] = q[0] - r0; else if (mn === dr) UX[m] = q[2] + r0; else if (mn === du) UY[m] = q[1] - r0 - cp; else UY[m] = q[3] + r0;
+        }
+      }
+      for (i = 0; i < N; i++) unf[i] = [UX[Math.min(M - 1, i * SUB)], UY[Math.min(M - 1, i * SUB)]];
+      // where the captions keep left of the chain's way down, as it stands from each line's last residue
+      capLim = [];
+      words.forEach(function (wd) {
+        var e2 = wd.a + wd.n - 1, la = a.cl[wd.a], lb = b.cl[wd.a], ra, rb2;
+        if (la == null && lb == null) return;
+        ra = la == null ? lb - b.u[e2][0] : la - a.u[e2][0]; rb2 = lb == null ? ra : lb - b.u[e2][0];
+        capLim[wd.a] = unf[e2][0] + l(ra, rb2);
+      });
+      txtSet(txtAt(ph[1])); if (tw.fade) txtFade(tw.tb, ph[2]);
+    }
+    // The layout last aimed at, and the window it was for. A change of layout that is no more than the window's own
+    // change of size (dragging its edge) is followed at once; a jump of the chain or of the text is a change of picture
+    // (above). One under way takes up each new aim as the window keeps changing.
+    var last = null;
+    function centre(st) { var x = 0, y = 0, m; for (m = 0; m < M; m++) { x += st.x[m]; y += st.y[m]; } return [x / M, y / M]; }
+    // (a window that changes its size all at once rather than by being dragged, turned or made full screen, is a change
+    // of picture whenever the chain moves)
+    function drag(a, b) { var dw = Math.hypot(b.w - a.w, b.h - a.h); return dw > 120 ? 0 : dw; }
+    function jumps(a, b) {
+      var ca = centre(a.s), cb = centre(b.s), dw = drag(a, b);
+      return Math.hypot(cb[0] - ca[0], cb[1] - ca[1]) > 30 + 0.6 * dw || Math.abs(b.s.sp - a.s.sp) > 2.5 + 0.15 * dw;
+    }
+    function txtJumps(a, b, lim) {
+      var i, j, p;
+      if (!a) return false;
+      for (i = 0; i < b.length; i++) {
+        for (p = null, j = 0; j < a.length; j++) if (a[j].el === b[i].el) p = a[j];
+        if (p && (Math.hypot(b[i].l - p.l, b[i].t - p.t) > lim || Math.abs(b[i].s / p.s - 1) > 0.1)) return true;
+      }
+      return false;
+    }
     // Just past the width where the page sets the text beside the figure, a window too low for that keeps the text on
     // top a little longer (html.hold, style.css): the figure is laid out both ways and the text goes beside it only
     // once that gives its letters at least the size they have under it. So widening a window never makes them smaller.
-    // The layout last aimed at, and the window it was for. A change of layout that is no more than the window's own
-    // change of size (dragging its edge) is followed at once; a jump (the chain moving from under the text to beside
-    // it, or the other way) is a glide. A glide under way takes up each new aim as the window keeps changing.
-    var last = null;
-    function centre(st) { var x = 0, y = 0, m; for (m = 0; m < M; m++) { x += st.x[m]; y += st.y[m]; } return [x / M, y / M]; }
-    function jumps(a, b) {
-      var ca = centre(a.s), cb = centre(b.s);
-      return Math.hypot(cb[0] - ca[0], cb[1] - ca[1]) > 30 + 0.6 * Math.hypot(b.w - a.w, b.h - a.h) || Math.abs(b.s.sp - a.s.sp) > 2.5;
-    }
     // A wide window lower than 561px closes its text up (style.css); the letters there are never larger than with the
     // text as a taller window sets it (html.tall, measured for a moment), so that growing taller never shrinks them.
     var most = Infinity;
@@ -649,7 +807,10 @@
     var textAt = '';
     function textPos() { return textEl ? textEl.offsetLeft + ',' + textEl.offsetTop + ',' + textEl.offsetWidth + ',' + textEl.offsetHeight : ''; }
     function layout() {
-      var shown = !reduced && UX.length === M && unf.length === N ? snap() : null;
+      var shown = !reduced && UX.length === M && unf.length === N ? snap() : null, now = performance.now(), kt = 0;
+      // the text as drawn now (while it moves, it is measured with nothing moved and then set where it was)
+      var drawn = txtLast;
+      if (tw) { kt = clamp01((now - tw.t) / 1000 / TW); drawn = txtAt(phase(kt)[1]); txtHold(tw.tb, true, tw.fade); }
       var root = document.documentElement, big = textEl && window.matchMedia && matchMedia(BIG).matches;
       var low = big && matchMedia('(max-height: 560px)').matches;
       root.classList.remove('hold'); root.classList.remove('tall'); most = Infinity;
@@ -661,12 +822,19 @@
         if (spacing <= beside + 0.05) { root.classList.remove('hold'); most = cap; place(); }
       }
       textAt = textPos();
+      var read = txtRead(), was = last, wasTxt = txtLast, sig = textEl ? textEl.textContent : '', said = txtSig !== null && sig !== txtSig;
+      txtSig = sig;
+      txtLast = read;
       if (!UX.length) return;
-      var was = last, now = performance.now();
       last = { s: snap(), w: W, h: H };
-      if (!shown || !was) tw = null;
-      else if (jumps(was, last)) { tw = { a: shown, b: last.s, t: now, box: textBoxes() }; glide(0); }
-      else if (tw) { tw.b = last.s; tw.box = textBoxes(); glide(clamp01((now - tw.t) / 1000 / TW)); }
+      if (!shown || !was) { if (tw) txtHold(tw.tb, false); tw = null; }
+      else if (said || !(tw && tw.fade) && (jumps(was, last) || txtJumps(wasTxt, read, 30 + 0.6 * drag(was, last)))) {
+        if (tw) txtHold(tw.tb, false);
+        tw = { a: shown, b: last.s, t: now, ta: (said ? read : drawn || read).map(function (d) { return { el: d.el, l: d.l, t: d.t, s: d.s }; }), tb: read };
+        plan();
+        if (said && tw.fails) { tw.fade = true; plan(); }
+        txtHold(read, true, tw.fade); glide(0);
+      } else if (tw) { tw.b = last.s; tw.tb = read; txtHold(read, true, tw.fade); plan(tw.fade ? null : tw.o); glide(kt); }
     }
     function place() {
       var r = canvas.getBoundingClientRect(), i, k;
@@ -793,7 +961,7 @@
       if (n > 1) { var more = Math.min(0.7 * (L.reg.y1 - L.reg.y0 - L.h) / (n - 1), 0.9 * L.sp); if (more > 0) { g.pitch += more; L.h += more * (n - 1); } }
       // …and into the rise of the lines themselves, which is never more than the room between two lines can spare
       var rise = n > 1 ? 0.22 * (g.pitch - 2 * g.r - 2 * g.rs - (L.notes ? CAP : 0)) : 0.5 * g.r, top = Math.max(0, Math.min(rise, ARCH * L.lens[0] * L.sp, L.reg.y1 - L.reg.y0 - L.h));
-      spacing = L.sp; rb = g.r; showNote = L.notes;
+      spacing = L.sp; rb = g.r; showNote = L.notes; noteA = showNote ? 1 : 0; capW = W;
       // On its way from the lines under the text to the figure beside it, the chain goes round the text rather than
       // across it (see ways). `rim` is the text's outline as seen from below and from the right: for each thing in the
       // text block that reaches further right than everything under it, the right and bottom edges of what is written there.
@@ -964,8 +1132,7 @@
       var time = (now - t0) / 1000, dt = Math.max(0.001, Math.min(0.05, time - lastT)); lastT = time;
       var i, j, d, m;
       if (!UX.length) { requestAnimationFrame(frame); return; }   // nothing has been laid out yet
-      var cut = tw ? tw.box : null;
-      if (tw) { var kt = clamp01((performance.now() - tw.t) / 1000 / TW); glide(kt); if (kt >= 1) tw = null; }
+      if (tw) { var kt = clamp01((performance.now() - tw.t) / 1000 / TW); glide(kt); if (kt >= 1) { txtHold(tw.tb, false); tw = null; } }
 
       // Scroll position → fold progress, eased so that a wheel notch never jolts the structure.
       if (reduced) { e = target; ev = 0; }
@@ -1013,7 +1180,6 @@
           else { qx = ux + (fx - ux) * kp; qy = uy + (fy - uy) * kp; }
         }
         qx += x1 * scale * persp * kg + UZ[m] * swx * (1 - ki); qy += y2 * scale * persp * kg + (wob + (1 - ap) * 9 + UZ[m] * swy) * (1 - ki);
-        if (cut) ap *= clear(qx, qy, cut);                    // while it glides, what comes near the text fades out
         Q.push({
           x: qx,
           y: qy,
@@ -1086,8 +1252,8 @@
 
       // Annotation track under the unfolded sequence: what each stretch of letters spells.
       var fade = Math.pow(1 - clamp01(e / 0.22), 2) * (intro ? clamp01((time - 1.1) / 1.1) : 1);
-      if (showNote && fade > 0.01) {
-        ctx.globalAlpha = fade; ctx.fillStyle = css(col.muted);
+      if (showNote && fade * noteA > 0.01) {
+        ctx.fillStyle = css(col.muted);
         parts.forEach(function (pt) {
           var text = note(pt);
           if (!text) return;
@@ -1097,10 +1263,10 @@
           noteStyle(text);
           var tw = ctx.measureText(text.toUpperCase()).width / 2, mid = (xa + xb) / 2;
           if (capLim[pt.start] != null) mid = Math.max(Math.min(mid, capLim[pt.start] - tw), xa + tw);
-          mid = Math.max(tw + 4, Math.min(W - tw - 4, mid));
+          mid = Math.max(tw + 4, Math.min(capW - tw - 4, mid));   // on the screen (while the picture changes, as it was and as it will be)
           for (k = i0; k < i1 && unf[k + 1][0] < mid; k++);
           var ym = k < i1 ? unf[k][1] + (unf[k + 1][1] - unf[k][1]) * clamp01((mid - unf[k][0]) / ((unf[k + 1][0] - unf[k][0]) || 1)) : unf[i1][1];
-          ctx.globalAlpha = fade * (cut ? clear(mid, ym + rb + 12, cut) : 1);
+          ctx.globalAlpha = fade * noteA;
           ctx.fillText(text.toUpperCase(), mid, Math.round(ym + rb + 12));
         });
         if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
