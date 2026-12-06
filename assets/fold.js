@@ -29,10 +29,10 @@
   var MONO = '"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
   var NOTE = '"IBM Plex Mono", "Pretendard Variable", Pretendard, ui-monospace, sans-serif';   // captions: Hangul falls through to Pretendard
   // where the page sets the text beside the figure rather than above it (the same widths as style.css)
-  var WIDE = '(min-width: 1200px), (min-width: 560px) and (max-height: 500px)';
-  var BIG = '(min-width: 1200px) and (min-height: 501px)';   // where html.hold may keep the text on top
+  var WIDE = '(min-width: 1000px), (min-width: 560px) and (max-height: 500px)';
+  var BIG = '(min-width: 1000px) and (min-height: 501px)';   // where html.hold may keep the text on top
   var H1_MAX = 116, HEAD_MAX = 19;        // the largest the name and the line under it grow to there (style.css, .hero-text h1, .hero-headline)
-  var H1_STACK = 54;                      // …and the largest the name grows to with the text on top (style.css, under 1200px)
+  var H1_STACK = 54;                      // …and the largest the name grows to with the text on top (style.css, under 1000px)
   var LEAD = 1.1;                         // the gap between the text and the lines under it, in bead spacings
   var SAFE_TOP = 56, SAFE_BOTTOM = 140;   // kept clear at the top and the foot of the first screen when the page does not say (opts.clear)
   var SUB = 6;                            // tube pieces per residue (an even number)
@@ -827,7 +827,8 @@
       txtLast = read;
       if (!UX.length) return;
       last = { s: snap(), w: W, h: H };
-      if (!shown || !was) { if (tw) txtHold(tw.tb, false); tw = null; }
+      // before the first letters have arrived (see `go` below) nothing is seen yet: the figure is simply set anew
+      if (!shown || !was || now < t0 + 250) { if (tw) txtHold(tw.tb, false); tw = null; }
       else if (said || !(tw && tw.fade) && (jumps(was, last) || txtJumps(wasTxt, read, 30 + 0.6 * drag(was, last)))) {
         if (tw) txtHold(tw.tb, false);
         tw = { a: shown, b: last.s, t: now, ta: (said ? read : drawn || read).map(function (d) { return { el: d.el, l: d.l, t: d.t, s: d.s }; }), tb: read };
@@ -866,7 +867,7 @@
       // letters are sized as though all of that had happened already (`grown`), and the lines then stand in the room
       // there really is. (The text's spacing grows with the height of the window more slowly than the window does.)
       var ink = textEl ? settled() : [], grow = 0, tL = t ? t.left - r.left : gut, el2, mx, fs;
-      var tallWide = wideCss && (matchMedia('(min-width: 1200px) and (min-height: 561px)').matches || document.documentElement.classList.contains('tall'));
+      var tallWide = wideCss && (matchMedia('(min-width: 1000px) and (min-height: 561px)').matches || document.documentElement.classList.contains('tall'));
       var h1Max = tallWide ? H1_MAX : matchMedia('(min-width: 560px) and (max-height: 420px)').matches ? 0 : H1_STACK;
       var reals = ink.map(function (a) { return a.slice(); });
       // A line of letters is as tall as its size, and so is what it writes from the top of its box down: both scale
@@ -1436,6 +1437,18 @@
     var scheme = window.matchMedia('(prefers-color-scheme: dark)'), again = function () { requestAnimationFrame(readColors); };
     if (scheme.addEventListener) scheme.addEventListener('change', again); else if (scheme.addListener) scheme.addListener(again);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+    // The letters arrive once the web fonts have (or 1.2 s on, whichever is first): the text they stand round is then
+    // measured as it stays, and the first picture seen is the right one. Until then the figure is set anew each time
+    // the text changes (layout, above); a font that lands later still moves it, gliding.
+    if (!reduced && document.fonts && document.fonts.status === 'loading') {
+      t0 = performance.now() + 1e5;
+      var go = function () {
+        if (t0 <= performance.now()) return;
+        requestAnimationFrame(function () { requestAnimationFrame(function () { if (t0 > performance.now()) { layout(); t0 = performance.now(); } }); });
+      };
+      if (document.fonts.ready) document.fonts.ready.then(go);
+      setTimeout(go, 1200);
+    }
     readColors(); layout(); progress(); e = target;
     requestAnimationFrame(frame);
     return { refreshColors: readColors, count: N, relayout: layout, real: !!fold.real, helices: fold.helices };
