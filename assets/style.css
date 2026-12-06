@@ -829,3 +829,4 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 .o-page .foot-base { margin-top: clamp(40px, 5vw, 64px); }
 /* in an entry that names its official title, the award line beside it starts its words on the same line as the title's */
 .row:has(.row-official) .row-note .label { min-width: 3.15em; }
+.row-official > span:last-child { text-wrap: balance; word-break: keep-all; }
