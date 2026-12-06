@@ -320,7 +320,7 @@
     document.title = (p.name || 'Portfolio');
     $('heroName').textContent = tx(p, 'name');
     $('heroAffil').textContent = tx(p, 'affiliation');
-    $('heroHeadline').textContent = tx(p, 'headline');
+    $('heroHeadline').textContent = tx(p, 'headline').trim();
     var btns = [];
     if (p.resume) btns.push('<a class="btn primary" href="' + esc(src(p.resume)) + '" target="_blank" rel="noopener">' + esc(ui('resume')) + ARROW + '</a>');
     list(p.links).forEach(function (l) {

@@ -206,7 +206,8 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
   margin: 18px 0 26px -0.04em; text-wrap: balance;
 }
 :lang(ko) .hero-text h1 { letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 22px; }
-.hero-headline { color: var(--muted); font-size: clamp(16px, 1.35vw, 19px); line-height: 1.55; max-width: 27em; text-wrap: pretty; }
+.hero-headline { color: var(--muted); font-size: clamp(16px, 1.35vw, 19px); line-height: 1.55; max-width: 27em; white-space: pre-line; text-wrap: pretty; }   /* a line break written in the content stays a line break */
+:lang(ko) .hero-headline { text-wrap: balance; }   /* on the smallest phones the first line splits in two even halves, not one short word */
 .hero-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
 .btn {
   display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 20px;

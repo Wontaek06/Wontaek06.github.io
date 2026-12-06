@@ -76,7 +76,10 @@ structure_details:
     value_ko: 역장에 매개변수가 없는 O(피롤라이신)와 U(셀레노시스테인)는 가장 가까운 표준 잔기인 라이신과 시스테인으로 각각 대체
 
 headline: B.S. student in Life Science at DGIST, interested in chaperone proteins and therapeutic approaches for neurodegenerative diseases.
-headline_ko: 샤페론 단백질과 신경퇴행성 질환 치료에 관심을 둔 DGIST 생명과학 학부생입니다.
+# 한국어 한 줄 소개에서 줄을 바꾸면 첫 화면에서도 그 자리에서 줄이 바뀝니다.
+headline_ko: |-
+  샤페론 단백질과 신경퇴행성 질환 치료에 관심을 둔
+  DGIST 생명과학 학부생입니다.
 affiliation: Life Science, DGIST
 affiliation_ko: Life Science, DGIST
 location: Daegu, Republic of Korea
