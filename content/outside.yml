@@ -42,6 +42,8 @@ posts:
         strip: true
       - src: images/outside/2026-08-street.jpg
         strip: true
+      - video: videos/outside/2026-08-clip-3.mp4
+        poster: images/outside/2026-08-clip-3-poster.jpg
       - src: images/outside/2026-08-meta.jpg
         strip: true
       - src: images/outside/2026-08-dinner.jpg
