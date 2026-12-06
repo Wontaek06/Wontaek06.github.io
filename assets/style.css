@@ -534,7 +534,7 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
   .logo { margin-bottom: var(--logo-gap); }
   .row h3 { font-size: clamp(22px, 2.15vw, 28px); line-height: 1.25; }
   .row-sub { margin-top: 6px; font-size: clamp(15px, 1.3vw, 17px); line-height: 1.45; }
-  .row-main > :is(.row-sub, .row-meta) + :not(.row-meta),
+  .row-main > :is(.row-sub, .row-meta, .row-official) + :not(.row-meta, .row-official),
   .row-top > .row-sub + *,
   .row-top:not(:has(.row-text)) + * { clear: right; margin-top: var(--logo-gap); }
   .row-top .row-text > .prose:first-child { margin-top: 0; }
@@ -828,3 +828,7 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 /* the page of photos has a short footer: the way back, then the small print */
 .o-page .foot-inner { padding-top: clamp(40px, 5vw, 64px); }
 .o-page .foot-base { margin-top: clamp(40px, 5vw, 64px); }
+/* the name a work was entered under: a quiet footnote to its title, close below the subtitle */
+.row-official { display: flex; margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--faint); text-wrap: balance; word-break: keep-all; }
+.row-official .label { flex: none; font: inherit; letter-spacing: 0; text-transform: none; color: var(--faint); }
+.row-official .label::after { content: ":"; margin-right: 0.4em; }

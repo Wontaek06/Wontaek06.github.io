@@ -4,6 +4,7 @@
 # 사진 추가: images 아래에 src(이미지 경로), caption(사진 제목), note(사진 아래 한 줄 설명)를 적으면 됩니다.
 # 문서 추가: documents 아래에 file(파일 경로)과 label(버튼 이름)을 적으면 항목에 문서 열기 버튼이 생깁니다.
 # 링크 추가: links 아래에 label(버튼 이름)과 url(주소)을 적으면 항목에 그 페이지로 가는 버튼이 생깁니다.
+# 정식 연구명: official_ko에 대회·기관에 낸 정식 이름을 적으면 한국어 화면에서 부제 아래 "연구명" 줄로 표시됩니다 (영어 화면에는 official에 적은 것만 나옵니다).
 # 로고·대표 사진: logo에 이미지 경로를 적으면 항목 오른쪽 위에 작게 표시됩니다 (logo_dark는 다크 모드용, 없어도 됩니다).
 items:
   - title: MetaBowlight
@@ -43,6 +44,7 @@ items:
     short_ko: 녹조 저감
     subtitle: Tannins and cultivation techniques for Microcystis aeruginosa
     subtitle_ko: 탄닌과 배양 기법을 이용한 Microcystis aeruginosa 제어
+    official_ko: 천연물 탄닌을 사용한 녹조 제거제에 관한 연구
     start: 2022-11
     end: 2023-11
     logo: images/logos/dshs.png
@@ -69,6 +71,7 @@ items:
     short_ko: 타액 바이오마커
     subtitle: Clinical applications of non-invasive salivary biomarkers
     subtitle_ko: 비침습적 타액 바이오마커의 임상 활용 가능성
+    official_ko: 타액 단백질 기반 면역측정을 통한 임상적 활용에 관한 연구
     start: 2023-03
     end: 2023-12
     logo: images/logos/dshs.png
@@ -99,6 +102,7 @@ items:
     title_ko: 복막투석액의 최적 포도당 농도
     subtitle: Creatinine clearance efficiency across blood glucose states
     subtitle_ko: 혈당 상태에 따른 크레아티닌 청소율 비교
+    official_ko: 혈당량에 따른 복막투석액의 적정 포도당 농도 및 크레아티닌 제거 효율 탐구
     date: "2023"
     logo: images/logos/qaci.png
     award: ""
