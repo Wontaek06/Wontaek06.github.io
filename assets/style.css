@@ -827,3 +827,5 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 /* the page of photos has a short footer: the way back, then the small print */
 .o-page .foot-inner { padding-top: clamp(40px, 5vw, 64px); }
 .o-page .foot-base { margin-top: clamp(40px, 5vw, 64px); }
+/* in an entry that names its official title, the award line beside it starts its words on the same line as the title's */
+.row:has(.row-official) .row-note .label { min-width: 3.15em; }

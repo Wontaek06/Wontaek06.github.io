@@ -196,6 +196,8 @@ content:
           - { name: short_ko, label: 타임라인 줄 이름 (한국어), type: string }
           - { name: subtitle, label: 부제 (영어), type: string }
           - { name: subtitle_ko, label: 부제 (한국어), type: string }
+          - { name: official, label: "정식 연구명 (영어, 선택)", type: string, description: "적으면 영어 화면의 부제 아래에 'Official title' 줄로 나옵니다." }
+          - { name: official_ko, label: "정식 연구명 (한국어, 선택)", type: string, description: "대회나 기관에 낸 정식 이름입니다. 적으면 한국어 화면의 부제 아래에 '연구명' 줄로 나옵니다." }
           - { name: date, label: "시기 (한 시점이면 여기에: YYYY-MM 또는 YYYY)", type: string }
           - { name: start, label: "시작 (기간이면 여기에: YYYY-MM)", type: string, description: "시작을 적은 항목만 타임라인에 나타납니다." }
           - { name: end, label: "종료 (YYYY-MM, 진행 중이면 present)", type: string }

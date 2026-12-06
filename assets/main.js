@@ -442,6 +442,8 @@
         '<div class="row-main">' +
           '<h3>' + esc(tx(x, 'title')) + '</h3>' +
           (x.subtitle ? '<p class="row-sub">' + esc(tx(x, 'subtitle')) + '</p>' : '') +
+          // the name the work was entered under, word for word (only in the language it was written for)
+          (tx(x, 'official').trim() ? '<p class="row-note row-official"><span class="label">' + esc(ui('official')) + '</span><span>' + esc(tx(x, 'official').trim()) + '</span></p>' : '') +
           (x.summary ? prose(tx(x, 'summary')) : '') +
           points(x.points) +
           (function () {
