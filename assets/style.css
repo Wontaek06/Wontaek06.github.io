@@ -197,6 +197,9 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
 #fold { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
 .hero-text {
   position: absolute; left: var(--frame); top: clamp(100px, 15vh, 172px);
+  /* a screen taller than it is wide (a large tablet held upright) sets the text higher, the more so the taller it is:
+     the figure under it then has the middle of the screen, and the top is not left empty */
+  top: max(84px, min(15vh, 172px) - max(0px, (100vh - 100vw) * 0.36));
   width: min(640px, 50vw); pointer-events: none;   /* the other half belongs to the figure (fold.js reads this box) */
 }
 .hero-text a, .hero-text button { pointer-events: auto; }
@@ -325,6 +328,14 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
 }
 @media (max-width: 599px) {
   .hero-text { top: clamp(52px, calc(52px + (100vh - 620px) * 0.075), 58px); }
+}
+/* A tablet held upright (tall, and wide enough): the text on top as on a phone, but set larger, so that it holds its
+   own above the large figure under it (fold.js gives the beads more room there too) */
+@media (min-width: 700px) and (max-width: 999px) and (min-height: 1000px) {
+  .hero-text h1 { font-size: 68px; margin: 14px 0 20px -0.035em; }
+  .hero-headline { font-size: 18px; line-height: 1.55; }
+  .hero-links { margin-top: 26px; gap: 10px; }
+  .btn { height: 42px; padding: 0 20px; font-size: 14px; border-radius: 14px; }
 }
 @media (max-width: 374px) {
   /* the narrowest phones: everything closes up a little */

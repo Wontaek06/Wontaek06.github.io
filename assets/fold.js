@@ -45,7 +45,7 @@
   // The last number is the tone: below 0 towards black, above 0 towards the highlight colour.
   var BAND = [[1, 0, -0.26], [0.86, 0.035, -0.1], [0.68, 0.085, 0.02], [0.46, 0.145, 0.14], [0.24, 0.2, 0.28]];
   var LIGHT = [-0.6, -0.8], DARK = [0, 0, 0];
-  var SP_MAX = 38, R_MIN = 8.6;           // widest bead spacing; beads keep this radius when the spacing gets tight
+  var SP_MAX = 38, spCap = 38, R_MIN = 8.6;           // widest bead spacing; beads keep this radius when the spacing gets tight
   // A linker's beads, where the chain runs behind the words: how much smaller they are at the back, and how far
   // their colour falls back towards the page.
   var DEEP = 0.48, DIM = 0.52;
@@ -490,11 +490,11 @@
     // lines fit the height. Null when that spacing would be under minSp (unless `force`, which then closes the lines up).
     function fit(reg, n, minSp, notes, force) {
       if (n > nWords) return null;
-      var rw = reg.x1 - reg.x0, rh = reg.y1 - reg.y0, pk = pack(n), i, q, g, sp = SP_MAX, h;
+      var rw = reg.x1 - reg.x0, rh = reg.y1 - reg.y0, pk = pack(n), i, q, g, sp = spCap, h;
       if (!pk) return null;
       var lens = pk.rows.map(function (x) { return rowLen(x[0], x[1]); });
       function room(g2) {
-        var lim = SP_MAX;
+        var lim = spCap;
         for (i = 0; i < n; i++) if (lens[i] > 0) lim = Math.min(lim, (rw - (n > 1 ? g2.padL : g2.r) - (i < n - 1 ? g2.padR : g2.r)) / lens[i]);
         return lim;
       }
@@ -844,6 +844,9 @@
       if (r.width < 2 || r.height < 2) return;                 // not on screen yet: keep what there is
       W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
       var cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+      // A tall tablet held upright has room for larger beads than the widest spacing a laptop's screen gets: the cap
+      // grows with the height (from 1100px) and comes in with the width (600 to 800px), so it only ever grows with the window.
+      spCap = SP_MAX + Math.min(12, Math.max(0, (H - 1100) * 0.06)) * clamp01((W - 600) / 200);
       if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
       var t = textEl ? textEl.getBoundingClientRect() : null, edge = Math.max(20, Math.min(64, W * 0.05));
       // the frame is the text's own left edge, mirrored on the right; the narrowest phones give the figure a little more
@@ -887,6 +890,9 @@
           grow += (mx / fs - 1) * bh;
         } else ink[k][1] += grow;
       }
+      // and a screen taller than it is wide sets the text higher, the less so the wider it gets (style.css, .hero-text):
+      // sized as though it already stood as low as it ever does
+      if (wideCss && t) grow += Math.max(0, Math.min(0.15 * H, 172) - (t.top - r.top));
       var hero = document.getElementById('hero');
       if (!wideCss && W < 600) grow += (hero && hero.classList.contains('ctl-row') ? 10 : 18) * clamp01((H - 620) / 80);
       // From 600px the navigation bar is 4px taller (style.css, .bar), and the line at the foot stands on it.
@@ -1044,7 +1050,7 @@
       }
 
       // the folded bundle: as large as its area allows, whichever way it is turned
-      scale = foldScale(fig, side, 0);
+      scale = foldScale(fig, side, side ? 0 : grow);
       fx = (fig.x0 + fig.x1) / 2; fy = (fig.y0 + fig.y1) / 2;
       var half = scale * fold.ey + 6;
       if (side && t) fy += ((tT + tB) / 2 - fy) * 0.45;        // beside the text the bundle sits nearer its level than mid-screen
@@ -1052,7 +1058,8 @@
       ways();
       // how large the bundle can be in an area (beside the text or under it), with its top `dy` lower than it is
       function foldScale(a, sd, dy) {
-        var cap = sd ? Math.min(W * 0.235, H * 0.39) : Math.min(W * 0.42, H * 0.22);
+        // (under the text on a screen that would set it beside the figure, the bundle may take a little more of the height)
+        var cap = sd ? Math.min(W * 0.235, H * 0.39) : Math.min(W * 0.42, H * (sideCss ? 0.26 : 0.22 + 0.04 * clamp01((W - 600) / 200) * clamp01((H - 1000) / 200)));
         return Math.max(24, Math.min(cap, (a.x1 - a.x0) / 2 / fold.ex - 6 / fold.ex, (a.y1 - a.y0 - dy) / 2 / fold.ey - 6 / fold.ey));
       }
     }
