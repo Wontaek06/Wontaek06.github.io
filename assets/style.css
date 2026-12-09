@@ -199,7 +199,7 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
   position: absolute; left: var(--frame); top: clamp(100px, 15vh, 172px);
   /* a screen taller than it is wide (a large tablet held upright) sets the text higher, the more so the taller it is:
      the figure under it then has the middle of the screen, and the top is not left empty */
-  top: max(84px, min(15vh, 172px) - max(0px, (100vh - 100vw) * 0.36));
+  top: max(84px, clamp(100px, 15vh, 172px) - max(0px, (100vh - 100vw) * 0.36));
   width: min(640px, 50vw); pointer-events: none;   /* the other half belongs to the figure (fold.js reads this box) */
 }
 .hero-text a, .hero-text button { pointer-events: auto; }

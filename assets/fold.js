@@ -892,7 +892,7 @@
       }
       // and a screen taller than it is wide sets the text higher, the less so the wider it gets (style.css, .hero-text):
       // sized as though it already stood as low as it ever does
-      if (wideCss && t) grow += Math.max(0, Math.min(0.15 * H, 172) - (t.top - r.top));
+      if (wideCss && !held && t && W >= 1000) grow += Math.max(0, Math.min(Math.max(0.15 * H, 100), 172) - (t.top - r.top));
       var hero = document.getElementById('hero');
       if (!wideCss && W < 600) grow += (hero && hero.classList.contains('ctl-row') ? 10 : 18) * clamp01((H - 620) / 80);
       // From 600px the navigation bar is 4px taller (style.css, .bar), and the line at the foot stands on it.
