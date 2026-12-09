@@ -784,7 +784,9 @@
     function drag(a, b) { var dw = Math.hypot(b.w - a.w, b.h - a.h); return dw > 120 ? 0 : dw; }
     function jumps(a, b) {
       var ca = centre(a.s), cb = centre(b.s), dw = drag(a, b);
-      return Math.hypot(cb[0] - ca[0], cb[1] - ca[1]) > 30 + 0.6 * dw || Math.abs(b.s.sp - a.s.sp) > 2.5 + 0.15 * dw;
+      return Math.hypot(cb[0] - ca[0], cb[1] - ca[1]) > 30 + 0.6 * dw || Math.abs(b.s.sp - a.s.sp) > 2.5 + 0.15 * dw ||
+        // the folded bundle moving from beside the text to under it, or back (a tall window)
+        Math.hypot(b.s.fx - a.s.fx, b.s.fy - a.s.fy) > 30 + 0.6 * dw || Math.abs(b.s.sc - a.s.sc) > 0.08 * a.s.sc + 0.6 * dw;
     }
     function txtJumps(a, b, lim) {
       var i, j, p;
@@ -952,8 +954,13 @@
       if (!L) { L = fit(sideCss ? figBox : under(0), nWords, 0, false, true); kind = 'forced'; }
       if (L.sp > most) at(L, most);
       // the figure's own area: beside the text where the chain is, or where the page sets the text beside it; otherwise below it
-      var side = sideCss;
-      var fig = side ? figBox : { x0: gut, x1: W - gut, y0: Math.max(ST, tB) + 14, y1: H - SB - 8 };
+      // On a tall screen that sets the text beside the figure (a large tablet held upright) the lines stand under the
+      // text, and so does the folded bundle wherever that makes it larger than beside the text: it then fills the
+      // height under the text rather than standing in a narrow strip at the top beside it. (Sized as though the text
+      // had grown as far as it does, so that widening the window never makes the bundle smaller.)
+      var side = sideCss, belowFig = { x0: gut, x1: W - gut, y0: Math.max(ST, tB) + 14, y1: H - SB - 8 };
+      if (side && kind === 'under' && fold && foldScale(figBox, true, 0) < foldScale(belowFig, false, grow)) side = false;
+      var fig = side ? figBox : belowFig;
       // a screen so low that the text leaves no room under it shows the text alone
       cramped = !side && (fig.y1 - fig.y0 < 60 || kind === 'forced' && L.h > fig.y1 - fig.y0 + 0.5);
       if (fig.y1 - fig.y0 < 60) fig.y1 = fig.y0 + 60;
@@ -1037,13 +1044,17 @@
       }
 
       // the folded bundle: as large as its area allows, whichever way it is turned
-      var fw = fig.x1 - fig.x0, fh = fig.y1 - fig.y0, cap = side ? Math.min(W * 0.235, H * 0.39) : Math.min(W * 0.42, H * 0.22);
-      scale = Math.max(24, Math.min(cap, (fw / 2 - 6) / fold.ex, (fh / 2 - 6) / fold.ey));
+      scale = foldScale(fig, side, 0);
       fx = (fig.x0 + fig.x1) / 2; fy = (fig.y0 + fig.y1) / 2;
       var half = scale * fold.ey + 6;
       if (side && t) fy += ((tT + tB) / 2 - fy) * 0.45;        // beside the text the bundle sits nearer its level than mid-screen
       fy = Math.max(fig.y0 + half, Math.min(fig.y1 - half, fy));
       ways();
+      // how large the bundle can be in an area (beside the text or under it), with its top `dy` lower than it is
+      function foldScale(a, sd, dy) {
+        var cap = sd ? Math.min(W * 0.235, H * 0.39) : Math.min(W * 0.42, H * 0.22);
+        return Math.max(24, Math.min(cap, (a.x1 - a.x0) / 2 / fold.ex - 6 / fold.ex, (a.y1 - a.y0 - dy) / 2 / fold.ey - 6 / fold.ey));
+      }
     }
 
     // ───────── the way round the text ─────────
