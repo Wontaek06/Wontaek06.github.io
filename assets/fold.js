@@ -30,9 +30,11 @@
   var NOTE = '"IBM Plex Mono", "Pretendard Variable", Pretendard, ui-monospace, sans-serif';   // captions: Hangul falls through to Pretendard
   // where the page sets the text beside the figure rather than above it (the same widths as style.css)
   var WIDE = '(min-width: 1000px), (min-width: 560px) and (max-height: 500px)';
+  var ASIDE = '(min-width: 800px) and (max-width: 999px) and (min-height: 501px)';   // where html.aside may set the text beside the figure
   var BIG = '(min-width: 1000px) and (min-height: 501px)';   // where html.hold may keep the text on top
   var H1_MAX = 116, HEAD_MAX = 19;        // the largest the name and the line under it grow to there (style.css, .hero-text h1, .hero-headline)
   var H1_STACK = 54;                      // …and the largest the name grows to with the text on top (style.css, under 1000px)
+  var HEAD_STACK = 16;                   // …and the line under it there (style.css, .hero-headline under 1000px)
   var LEAD = 1.1;                         // the gap between the text and the lines under it, in bead spacings
   var SAFE_TOP = 56, SAFE_BOTTOM = 140;   // kept clear at the top and the foot of the first screen when the page does not say (opts.clear)
   var SUB = 6;                            // tube pieces per residue (an even number)
@@ -815,13 +817,23 @@
       if (tw) { kt = clamp01((now - tw.t) / 1000 / TW); drawn = txtAt(phase(kt)[1]); txtHold(tw.tb, true, tw.fade); }
       var root = document.documentElement, big = textEl && window.matchMedia && matchMedia(BIG).matches;
       var low = big && matchMedia('(max-height: 560px)').matches;
-      root.classList.remove('hold'); root.classList.remove('tall'); most = Infinity;
+      root.classList.remove('hold'); root.classList.remove('tall'); root.classList.remove('aside'); most = Infinity;
       if (low) { root.classList.add('tall'); place(); most = spacing; root.classList.remove('tall'); }
       place();
       if (big) {
         var beside = spacing, cap = most;
         most = Infinity; root.classList.add('hold'); place();
         if (spacing <= beside + 0.05) { root.classList.remove('hold'); most = cap; place(); }
+      }
+      // From 800 to 999px wide the text stands on top, unless the figure beside it gets larger letters (html.aside,
+      // style.css): a short window, such as a laptop set to a large display scale
+      if (textEl && window.matchMedia && matchMedia(ASIDE).matches) {
+        // (never larger than with the text as from 1000px up, html.wide, measured for a moment: so that the letters do
+        // not get smaller as the window widens past 999px)
+        var stacked = spacing;
+        root.classList.add('wide'); place(); most = spacing; root.classList.remove('wide');
+        root.classList.add('aside'); place();
+        if (spacing <= stacked + 0.05) { root.classList.remove('aside'); most = Infinity; place(); }
       }
       textAt = textPos();
       var read = txtRead(), was = last, wasTxt = txtLast, sig = textEl ? textEl.textContent : '', said = txtSig !== null && sig !== txtSig;
@@ -857,7 +869,8 @@
       // Where the page sets the text beside the figure (style.css), the folded figure has its own area there and may
       // reach a little past the frame, towards the edge of a wide screen
       var held = document.documentElement.classList.contains('hold');
-      var wideCss = (!window.matchMedia || matchMedia(WIDE).matches) && !held;
+      var aside = document.documentElement.classList.contains('aside'), wideT = document.documentElement.classList.contains('wide');
+      var wideCss = aside || wideT || (!window.matchMedia || matchMedia(WIDE).matches) && !held;
       var right = W - gut + Math.min(100, gut - edge), sideCss = right - tR - 28 >= 200 && wideCss;
       var band = { x0: gut, x1: W - gut, y0: Math.max(ST, tB) + 26, y1: H - SB - 8 };
 
@@ -872,14 +885,14 @@
       // letters are sized as though all of that had happened already (`grown`), and the lines then stand in the room
       // there really is. (The text's spacing grows with the height of the window more slowly than the window does.)
       var ink = textEl ? settled() : [], grow = 0, tL = t ? t.left - r.left : gut, el2, mx, fs;
-      var tallWide = wideCss && (matchMedia('(min-width: 1000px) and (min-height: 561px)').matches || document.documentElement.classList.contains('tall'));
+      var tallWide = wideCss && !held && (wideT || matchMedia('(min-width: 1000px) and (min-height: 561px)').matches || document.documentElement.classList.contains('tall'));
       var h1Max = tallWide ? H1_MAX : matchMedia('(min-width: 560px) and (max-height: 420px)').matches ? 0 : H1_STACK;
       var reals = ink.map(function (a) { return a.slice(); });
       // A line of letters is as tall as its size, and so is what it writes from the top of its box down: both scale
       // with the letters from the box's top (and from the text's left edge across). What follows moves down by as
       // much as the box grows.
       for (k = 0; k < ink.length; k++) {
-        el2 = ink[k][3]; mx = el2.tagName === 'H1' ? h1Max : el2.classList.contains('hero-headline') && tallWide ? HEAD_MAX : 0;
+        el2 = ink[k][3]; mx = el2.tagName === 'H1' ? h1Max : el2.classList.contains('hero-headline') ? (tallWide ? HEAD_MAX : aside ? HEAD_STACK : 0) : 0;
         fs = mx ? parseFloat(getComputedStyle(el2).fontSize) : 0;
         if (fs && mx >= fs) {
           var bh = el2.getBoundingClientRect().height, lr = parseFloat(getComputedStyle(el2).lineHeight) / fs, cr = letterRatio(el2);
@@ -892,7 +905,7 @@
       }
       // and a screen taller than it is wide sets the text higher, the less so the wider it gets (style.css, .hero-text):
       // sized as though it already stood as low as it ever does
-      if (wideCss && !held && t && W >= 1000) grow += Math.max(0, Math.min(Math.max(0.15 * H, 100), 172) - (t.top - r.top));
+      if (wideCss && !held && t && (W >= 1000 || wideT)) grow += Math.max(0, Math.min(Math.max(0.15 * H, 100), 172) - (t.top - r.top));
       var hero = document.getElementById('hero');
       if (!wideCss && W < 600) grow += (hero && hero.classList.contains('ctl-row') ? 10 : 18) * clamp01((H - 620) / 80);
       // From 600px the navigation bar is 4px taller (style.css, .bar), and the line at the foot stands on it.
