@@ -843,3 +843,24 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 .row-official { display: flex; margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--faint); text-wrap: balance; word-break: keep-all; }
 .row-official .label { flex: none; font: inherit; letter-spacing: 0; text-transform: none; color: var(--faint); }
 .row-official .label::after { content: ":"; margin-right: 0.4em; }
+
+/* ───────── Outside the lab as a book (book.js) ───────── */
+.o-title .sec-line { align-items: baseline; flex-wrap: wrap; row-gap: 12px; }
+.o-title h1 { white-space: nowrap; }   /* on the narrowest phones the link goes under the title rather than the title breaking */
+.o-book { white-space: nowrap; }
+.o-book:hover span { transform: translateX(3px); }
+.o-book[aria-busy] { opacity: 0.55; }
+.book { position: fixed; inset: 0; z-index: 110; background: var(--bg); opacity: 0; transition: opacity 0.45s var(--ease-io); }
+.book.on { opacity: 1; }
+.book.out { opacity: 0; transition-duration: 0.28s; }
+.book-top { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 var(--frame); }
+.book-t { font-size: 14px; font-weight: 500; letter-spacing: -0.005em; color: var(--muted); }
+.book-x { width: 40px; height: 40px; margin-right: -10px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 300; line-height: 1; color: var(--ink); opacity: 0.75; transition: opacity 0.2s; }
+.book-x:hover { opacity: 1; }
+.book-stage { position: absolute; inset: 0; }
+.book-top, .book-hint { z-index: 1; pointer-events: none; }
+.book-x { pointer-events: auto; }
+.book-stage canvas { display: block; width: 100% !important; height: 100% !important; cursor: grab; }
+.book-stage canvas:active { cursor: grabbing; }
+.book-hint { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 11px; letter-spacing: 0.06em; color: var(--faint); }
+@media (prefers-reduced-motion: reduce) { .book { transition: none; } }

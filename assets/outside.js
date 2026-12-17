@@ -1,7 +1,7 @@
 // The page of photos and short clips from outside the lab (outside.html). What it shows is in content/outside.yml;
 // this file normally never needs touching. It shares the look, the language and the theme with the main page.
 (function () {
-  var DATA = {}, lang = 'en', token = 0;
+  var DATA = {}, lang = 'en', token = 0, shown = [], bookOpen = null;
   var $ = function (id) { return document.getElementById(id); };
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -131,6 +131,9 @@
       .map(function (x, i) { x.media = list(x.media).filter(function (it) { return it && typeof it === 'object' && (it.src || it.video); }); return { x: x, i: i, k: key(x) }; })
       .sort(function (p, q) { return (q.k - p.k) || (p.i - q.i); })
       .map(function (p) { return p.x; });
+    shown = posts;
+    $('oBook').innerHTML = esc(ui('book')) + ' <span aria-hidden="true">→</span>';
+    $('oBook').hidden = !posts.some(function (x) { return x.media.length; });
     var media = [];
     posts.forEach(function (x) { media = media.concat(x.media); });
     return Promise.all(media.map(probe)).then(function () {
@@ -235,6 +238,20 @@
     });
     try { if (history.state && history.state.lb) history.back(); } catch (e) {}
   }
+
+  // ───────── the same notes, bound as a book (assets/book.js, loaded only when asked for) ─────────
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('#oBook'); if (!b || bookOpen) return;
+    bookOpen = true; b.setAttribute('aria-busy', 'true');
+    import(new URL('assets/book.js', location.href).href).then(function (m) {
+      b.removeAttribute('aria-busy');
+      bookOpen = m.openBook({
+        posts: shown.filter(function (x) { return x.media.length; }), lang: lang, ui: ui, src: src, when: when, tx: tx,
+        title: ui('sec_outside'), name: tx(DATA.profile || {}, 'name'),
+        onClose: function () { bookOpen = null; try { b.focus({ preventScroll: true }); } catch (e) {} }
+      });
+    }).catch(function () { b.removeAttribute('aria-busy'); bookOpen = null; });
+  });
 
   try { lang = localStorage.getItem('lang') || ''; } catch (e) { lang = ''; }
   if (lang !== 'en' && lang !== 'ko') lang = /^ko/i.test(navigator.language || '') ? 'ko' : 'en';

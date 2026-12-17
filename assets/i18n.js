@@ -22,6 +22,7 @@ window.I18N = {
     image_pending: 'Image to be added', certificate: 'Certificate',
     sec_outside: 'Outside the lab', more: 'See more', back: 'Back to portfolio',
     video: 'Video', prev: 'Previous', next: 'Next', play_pause: 'Play or pause', empty: 'Nothing here yet.',
+    book: 'View as a book', book_open: 'Drag to open', book_turn: 'Drag to turn', close: 'Close',
   },
   ko: {
     stage_seq: '서열', stage_fold: '구조',
@@ -45,5 +46,6 @@ window.I18N = {
     image_pending: '사진 추가 예정', certificate: '상장',
     sec_outside: '연구실 밖에서', more: '더 보기', back: '포트폴리오로',
     video: '영상', prev: '이전', next: '다음', play_pause: '재생·일시정지', empty: '아직 올린 것이 없습니다.',
+    book: '책으로 보기', book_open: '드래그로 펼치기', book_turn: '드래그로 넘기기', close: '닫기',
   },
 };
