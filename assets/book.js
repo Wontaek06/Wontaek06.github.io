@@ -23,7 +23,7 @@ const PAGE = { cards: ['#e9eaec', '#e9e5de'], grid: '96,122,158', ink: '30,31,34
 // the title on the cover
 const COVER = { family: '"Bricolage Grotesque"', weight: 700, size: 0.09, track: -0.02 };
 // the title at the head of each note, and the owner's name
-const TITLE = { family: 'Hahmlet', weight: 600, size: 0.086, track: -0.03 };
+const TITLE = { family: '"Book Title"', weight: 600, size: 0.09, track: -0.025 };
 const TABS = ['#4c6877', '#c7c2b2', '#cfdcdc', '#839191', '#e7e5cd'];
 const onTab = (c) => (parseInt(c.slice(1, 3), 16) < 110 ? '#f4f5f3' : '#1e1f22');      // the number on it
 const PI = Math.PI;
@@ -192,7 +192,7 @@ export function openBook(opts) {
   });
   // stickers: each note's own go onto its pages in turn, at most two to a page; those of the whole book inside the cover
   const stickers = [];
-  const sticker = (x) => { const o = { src: x && x.src ? x.src : x, size: (x && +x.size) || 1 }; stickers.push(o); return o; };
+  const sticker = (x) => { const o = { src: x && x.src ? x.src : x, size: (x && +x.size) || 1, at: x && Array.isArray(x.at) ? x.at : null }; stickers.push(o); return o; };
   posts.forEach((x, k) => {
     const mine = sides.filter((sd) => sd.k === k), list = Array.isArray(x.stickers) ? x.stickers.filter(Boolean).slice(0, mine.length * 2) : [];
     // a picture's own stickers lie beside that picture
@@ -246,7 +246,7 @@ export function openBook(opts) {
     const R = rnd(seed * 13 + 5);
     (list || []).forEach((t, i) => {
       if (!t._img || !spots[i]) return;
-      const [x, y, z] = spots[i], q = t._img.naturalWidth / t._img.naturalHeight, d = z * t.size, w = q > 1 ? d : d * q;
+      const [X, Y, z] = spots[i], [x, y] = t.at || [X, Y], q = t._img.naturalWidth / t._img.naturalHeight, d = z * t.size, w = q > 1 ? d : d * q;
       out.push({ kind: 'sticker', t, layer: 2.4, cx: x, cz: y * H - H / 2, w, h: w / q, rot: (R() - 0.5) * 0.36 });
     });
   }
