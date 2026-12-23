@@ -850,17 +850,17 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 .o-book { white-space: nowrap; }
 .o-book:hover span { transform: translateX(3px); }
 .o-book[aria-busy] { opacity: 0.55; }
-.book { position: fixed; inset: 0; z-index: 110; background: var(--bg); opacity: 0; transition: opacity 0.45s var(--ease-io); }
+.book { position: fixed; inset: 0; z-index: 110; background: radial-gradient(ellipse 80% 75% at 50% 46%, #f4f3f0, #d9d9d8 78%, #cbccce); opacity: 0; transition: opacity 0.5s var(--ease-io); color: #1b1c20; }
+.book.dark { background: radial-gradient(ellipse 75% 70% at 50% 45%, #24262b, #121316 72%, #0b0c0e); color: #eceae5; }
 .book.on { opacity: 1; }
 .book.out { opacity: 0; transition-duration: 0.28s; }
-.book-top { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 var(--frame); }
-.book-t { font-size: 14px; font-weight: 500; letter-spacing: -0.005em; color: var(--muted); }
-.book-x { width: 40px; height: 40px; margin-right: -10px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 300; line-height: 1; color: var(--ink); opacity: 0.75; transition: opacity 0.2s; }
+.book-top { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; padding-top: 18px; text-align: center; }   /* under the canvas: a cover or a page lifted high passes in front of it */
+.book-t { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; line-height: 1.4; }
+.book-hint { margin-top: 2px; font-size: 12px; line-height: 1.4; opacity: 0.58; }
+.book-x { position: absolute; z-index: 1; top: 12px; right: calc(var(--frame) - 10px); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 300; line-height: 1; color: inherit; opacity: 0.75; transition: opacity 0.2s; }
 .book-x:hover { opacity: 1; }
 .book-stage { position: absolute; inset: 0; }
-.book-top, .book-hint { z-index: 1; pointer-events: none; }
-.book-x { pointer-events: auto; }
 .book-stage canvas { display: block; width: 100% !important; height: 100% !important; cursor: grab; }
 .book-stage canvas:active { cursor: grabbing; }
-.book-hint { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 11px; letter-spacing: 0.06em; color: var(--faint); }
+@media (max-height: 519px) { .book-top { padding-top: 6px; } }
 @media (prefers-reduced-motion: reduce) { .book { transition: none; } }
