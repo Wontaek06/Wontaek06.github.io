@@ -16,7 +16,7 @@
 #
 # 책으로 볼 때 붙일 스티커: 글에 `stickers: [images/stickers/파일이름.png]`를 적으면 그 글의 쪽에, 맨 위 `posts:` 앞에 같은 줄을 적으면 표지 안쪽에 붙습니다.
 # 사진이나 영상 한 장 아래에 적으면 바로 그 사진 옆에 붙습니다(최대 2개).
-# 배경이 투명한 PNG를 쓰고, 흰 테두리와 그림자는 저절로 생깁니다.
+# 배경이 투명한 PNG나 WebP를 쓰고, 흰 테두리와 그림자는 저절로 생깁니다.
 #
 # 메인 페이지 띠에는 `strip: true`를 적은 사진이나 영상이 최대 3개 나오고(영상은 소리 없이 반복), 누르면 그 글로 갑니다. 하나도 없으면 제목과 '더 보기'만 보입니다. 띠에서 사진의 일부만 보이게 하려면 `thumb:`에 잘라 둔 사진을 적습니다.
 # ─────────────────────────────────────────────────────────────
@@ -31,6 +31,7 @@ posts:
     title_ko: 색을 칠하는 시간
     media:
       - video: videos/outside/2026-11-mural-clip.mp4
+        stickers: [{ src: images/stickers/brushes.webp, size: 1, at: [0.818, 0.79] }]
         poster: images/outside/2026-11-mural-clip-poster.jpg
         place: Daegu Dalseong Fire Station
         place_ko: 대구달성소방서
@@ -40,6 +41,7 @@ posts:
     title_ko: 캘리포니아의 여름
     media:
       - src: images/outside/2026-08-golden-gate-v2.jpg
+        stickers: [{ src: images/stickers/cable-car.webp, size: 1.15, at: [0.27, 0.885] }, { src: images/stickers/houses.webp, size: 1.12, at: [0.82, 0.315] }]
       - src: images/outside/2026-08-google.jpg
         stickers: [images/stickers/google.png]
       - video: videos/outside/2026-08-clip-2.mp4
@@ -53,8 +55,9 @@ posts:
         stickers: [images/stickers/meta.png]
         strip: true
       - src: images/outside/2026-08-dinner.jpg
-        stickers: [images/stickers/pizza.png]
+        stickers: [images/stickers/pizza.png, images/stickers/beer.webp]
       - video: videos/outside/2026-08-clip-1.mp4
+        stickers: [images/stickers/apple-park.webp]
         poster: images/outside/2026-08-clip-1-poster.jpg
       - src: images/outside/2026-08-market.jpg
   - date: 2026-05
@@ -62,5 +65,8 @@ posts:
     title_ko: 친구들과 울산에서
     media:
       - src: images/outside/undated-1.jpg
+        stickers: [{ src: images/stickers/dolphin.webp, size: 0.86, at: [0.27, 0.455] }]
+        tape: low
       - src: images/outside/undated-2.jpg
       - src: images/outside/undated-3.jpg
+        stickers: [{ src: images/stickers/flowers.webp, size: 1.9, at: [0.27, 0.8] }]
