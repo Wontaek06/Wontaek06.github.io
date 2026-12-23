@@ -235,7 +235,7 @@ export function openBook(opts) {
   // and those that belong to a picture: for the first picture of a page, then for the second
   const BESIDE = {
     pics2: { r: [[[0.8, 0.2, 0.22], [0.86, 0.41, 0.17]], [[0.27, 0.84, 0.24], [0.16, 0.66, 0.17]]], l: [[[0.73, 0.2, 0.22], [0.8, 0.41, 0.17]], [[0.2, 0.84, 0.24], [0.13, 0.66, 0.17]]] },
-    one: { r: [[[0.2, 0.86, 0.32], [0.87, 0.2, 0.27]]], l: [[[0.8, 0.86, 0.32], [0.14, 0.2, 0.27]]] }
+    one: { r: [[[0.2, 0.86, 0.32], [0.87, 0.2, 0.27]]], l: [[[0.79, 0.85, 0.36], [0.14, 0.2, 0.27]]] }
   };
   function putStickers(out, list, spots, seed) {
     const R = rnd(seed * 13 + 5);

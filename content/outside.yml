@@ -41,15 +41,20 @@ posts:
     media:
       - src: images/outside/2026-08-golden-gate-v2.jpg
       - src: images/outside/2026-08-google.jpg
+        stickers: [images/stickers/google.png]
       - video: videos/outside/2026-08-clip-2.mp4
+        stickers: [images/stickers/apple.png]
         poster: images/outside/2026-08-clip-2-poster.jpg
         strip: true
       - src: images/outside/2026-08-street.jpg
         strip: true
       - src: images/outside/2026-08-meta.jpg
+        stickers: [images/stickers/meta.png]
         strip: true
       - src: images/outside/2026-08-dinner.jpg
+        stickers: [images/stickers/pizza.png]
       - video: videos/outside/2026-08-clip-1.mp4
+        stickers: [images/stickers/stanford.png]
         poster: images/outside/2026-08-clip-1-poster.jpg
       - src: images/outside/2026-08-market.jpg
   - date: 2026-05
