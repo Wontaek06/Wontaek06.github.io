@@ -850,8 +850,8 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter) clamp(64
 .o-book { white-space: nowrap; }
 .o-book:hover span { transform: translateX(3px); }
 .o-book[aria-busy] { opacity: 0.55; }
-.book { position: fixed; inset: 0; z-index: 110; background: radial-gradient(ellipse 80% 75% at 50% 46%, #f4f3f0, #d9d9d8 78%, #cbccce); opacity: 0; transition: opacity 0.5s var(--ease-io); color: #1b1c20; }
-.book.dark { background: radial-gradient(ellipse 75% 70% at 50% 45%, #24262b, #121316 72%, #0b0c0e); color: #eceae5; }
+.book { position: fixed; inset: 0; z-index: 110; background: radial-gradient(ellipse 80% 75% at 50% 46%, #f3f3f3, #dadadb 78%, #cdcdcf); opacity: 0; transition: opacity 0.5s var(--ease-io); color: #1b1c20; }
+.book.dark { background: radial-gradient(ellipse 75% 70% at 50% 45%, #1b1b1c, #111112 72%, #0c0c0d); color: #eceae5; }
 .book.on { opacity: 1; }
 .book.out { opacity: 0; transition-duration: 0.28s; }
 .book-top { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; padding-top: 18px; text-align: center; }   /* under the canvas: a cover or a page lifted high passes in front of it */

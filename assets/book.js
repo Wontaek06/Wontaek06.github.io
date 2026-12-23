@@ -1,6 +1,6 @@
 // "View as a book": the notes of outside.html bound in a metal ring binder, drawn in 3D (three.js, assets/vendor).
 // The cover swings open around the spine, a page bends like paper as it is dragged over, each note starts on a page of
-// its own with a coloured tab that jumps there, and a keyring on a chain hangs from the foot of the spine and swings.
+// its own with a coloured tab that jumps there, and a keyring on a chain hangs from a ring on the cover and swings.
 // What it shows comes from content/outside.yml through outside.js; this file normally never needs touching.
 //
 // Axes: x runs right from the spine, z runs down the page, y rises from the table towards the reader. One page is 1 wide.
@@ -16,14 +16,14 @@ const CT = 0.03;                      // board thickness
 const NX = 40, NZ = 16;               // how finely a sheet bends
 const RINGS = [-0.4, -0.32, -0.04, 0.04, 0.32, 0.4];   // the rings along the spine (fractions of the page height)
 const RR = 0.056;                     // ring radius
-const KEY = 0.5;                      // how far the keyring reaches below the book
-const PAPER = ['#ddd3c3', '#b9c3cd', '#d2bdb2', '#bcc6b2', '#c6bfd0'];
-const TABS = ['#b08a4a', '#4f7395', '#b0664f', '#6d8a63', '#7b6c9c'];
+const HOOK = { x: 0.128, z: -0.3 };   // the ring through the cover that carries the keyring; a second one mirrors it below
+const PAPER = ['#ead3dc', '#c3d3e2', '#e4e4e6', '#d3dfcd', '#d6cfe6'];
+const TABS = ['#93d321', '#f29bc0', '#7cc0ee', '#e8382f', '#b795e8'];
 const PI = Math.PI;
 // the acrylic charm: its picture (assets/keyring), and the outline of the clear acrylic left around it. Both are measured
 // from the hole for the ring, y upwards, in parts of the charm's height; art gives the picture's left, top, right, bottom.
 const CHARM = {
-  img: './keyring/dalgu.png', size: 0.245, thick: 0.0125, hole: 0.0215,
+  img: './keyring/dalgu.png', size: 0.225, thick: 0.0125, hole: 0.0215,
   art: [-0.56,-0.021,0.275,-0.946],
   outline: [-0.002,0.051,-0.041,0.029,-0.062,-0.012,-0.09,-0.049,-0.131,-0.069,-0.177,-0.074,-0.223,-0.082,-0.258,-0.111,-0.274,-0.154,-0.282,-0.2,-0.296,-0.244,-0.307,-0.289,-0.317,-0.334,-0.339,-0.374,-0.383,-0.385,-0.429,-0.379,-0.474,-0.387,-0.517,-0.405,-0.555,-0.432,-0.58,-0.47,-0.586,-0.516,-0.571,-0.559,-0.541,-0.594,-0.503,-0.622,-0.463,-0.643,-0.417,-0.652,-0.371,-0.65,-0.324,-0.65,-0.279,-0.661,-0.244,-0.69,-0.237,-0.735,-0.261,-0.773,-0.299,-0.8,-0.335,-0.829,-0.359,-0.868,-0.348,-0.911,-0.308,-0.933,-0.262,-0.935,-0.216,-0.93,-0.17,-0.936,-0.129,-0.958,-0.085,-0.971,-0.04,-0.965,0.005,-0.953,0.051,-0.961,0.097,-0.967,0.14,-0.951,0.168,-0.915,0.182,-0.871,0.207,-0.832,0.23,-0.792,0.24,-0.747,0.255,-0.703,0.268,-0.659,0.26,-0.614,0.26,-0.568,0.282,-0.527,0.299,-0.484,0.303,-0.438,0.299,-0.392,0.295,-0.346,0.29,-0.3,0.282,-0.254,0.275,-0.208,0.271,-0.162,0.25,-0.121,0.211,-0.098,0.165,-0.089,0.121,-0.075,0.085,-0.047,0.064,-0.006,0.039,0.033]
 };
@@ -82,13 +82,13 @@ function studio(renderer, dark) {
     const m = new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(k), side: side || T.DoubleSide });
     const o = new T.Mesh(geo, m); made.push(o); s.add(o); return o;
   };
-  add(new T.SphereGeometry(20, 24, 16), 0xb9c2d0, dark ? 0.2 : 0.42, T.BackSide);
+  add(new T.SphereGeometry(20, 24, 16), 0xc6c6c8, dark ? 0.2 : 0.42, T.BackSide);
   const box = (x, y, z, w, h, k, c) => { const o = add(new T.PlaneGeometry(w, h), c || 0xffffff, k); o.position.set(x, y, z); o.lookAt(0, 0, 0); };
-  box(-5, 7, -4, 5, 4, 6.5, 0xfff6ea);        // the key, high on the left
+  box(-5, 7, -4, 5, 4, 6.5);        // the key, high on the left
   box(1.5, 8, -3.6, 3.4, 1.5, 4.2);           // a long one overhead: the sheen on the cover
-  box(7, 3.2, 1, 0.9, 7, 9, 0xeaf1ff);        // a strip on the right for bright edges
+  box(7, 3.2, 1, 0.9, 7, 9);        // a strip on the right for bright edges
   box(-7, 2, 3, 0.6, 5, 6);                   // and a thin one on the left
-  box(0, 4, 8, 7, 2, 1.6, 0xfff3e2);          // a weak fill from the reader's side
+  box(0, 4, 8, 7, 2, 1.6);          // a weak fill from the reader's side
   const g = new T.PMREMGenerator(renderer), rt = g.fromScene(s, 0.012);
   g.dispose(); made.forEach((o) => { o.geometry.dispose(); o.material.dispose(); });
   return rt;
@@ -133,7 +133,7 @@ export function openBook(opts) {
   scene.environmentIntensity = dark ? 0.8 : 0.9;
   const camera = new T.PerspectiveCamera(20, 1, 1, 30);
   const EL = 78 * PI / 180;               // almost straight above, a little from the reader's side
-  const sun = new T.DirectionalLight(0xfff7ee, 1.9);
+  const sun = new T.DirectionalLight(0xffffff, 1.95);
   sun.position.set(-2.6, 5.2, -2.4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1536, 1536);
@@ -155,10 +155,9 @@ export function openBook(opts) {
   function tile(cv, rx, ry) { const t = tex(cv, true); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); return t; }
   const paperGrain = grain(256, 104, 150, 260, 5);
   const paperBump = tile(paperGrain, 4, 5);
-  const steel = new T.MeshStandardMaterial({ color: 0xd6d9de, metalness: 1, roughness: 0.2 });
-  const satin = new T.MeshStandardMaterial({ color: 0xa6abb3, metalness: 1, roughness: 0.36 });
-  const brass = new T.MeshStandardMaterial({ color: 0xd9b06a, metalness: 1, roughness: 0.2 });
-  const darkMetal = new T.MeshStandardMaterial({ color: 0x3b3f46, metalness: 1, roughness: 0.42 });
+  const steel = new T.MeshStandardMaterial({ color: 0xdadada, metalness: 1, roughness: 0.2 });
+  const satin = new T.MeshStandardMaterial({ color: 0xacacac, metalness: 1, roughness: 0.36 });
+  const darkMetal = new T.MeshStandardMaterial({ color: 0x3e3e3f, metalness: 1, roughness: 0.42 });
 
   // ───────── pages: which picture goes on which side of which sheet ─────────
   // A note starts on a right-hand page (the front of a sheet, which carries its tab): its title, date and place and its
@@ -196,9 +195,9 @@ export function openBook(opts) {
   // where a print lies, and the shade it leaves: a tight dark line where it touches, a wide faint one around
   function place(ctx, out, it, cx, cy, w, rot, tape) {
     const b = Math.max(6, w * 0.03), h = (w - 2 * b) / it._r + 2 * b;
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.fillStyle = '#4a463f';
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.fillStyle = '#48484a';
     [[0.05, 0.02, 0.34], [0.014, 0.007, 0.5]].forEach(([blur, off, o]) => {
-      ctx.shadowColor = 'rgba(24,20,16,' + o + ')'; ctx.shadowBlur = px * blur; ctx.shadowOffsetX = px * off * 0.6; ctx.shadowOffsetY = px * off;
+      ctx.shadowColor = 'rgba(18,18,22,' + o + ')'; ctx.shadowBlur = px * blur; ctx.shadowOffsetX = px * off * 0.6; ctx.shadowOffsetY = px * off;
       ctx.fillRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4);
     });
     ctx.restore();
@@ -227,10 +226,10 @@ export function openBook(opts) {
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     // it falls away into the fold, with a scored line where it bends
     const g = ctx.createLinearGradient(right ? 0 : pw, 0, right ? pw * 0.2 : pw * 0.8, 0);
-    g.addColorStop(0, 'rgba(30,24,18,0.34)'); g.addColorStop(0.25, 'rgba(30,24,18,0.13)'); g.addColorStop(1, 'rgba(30,24,18,0)');
+    g.addColorStop(0, 'rgba(28,28,34,0.34)'); g.addColorStop(0.25, 'rgba(28,28,34,0.13)'); g.addColorStop(1, 'rgba(28,28,34,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, pw, ch);
     const sx = right ? pw * 0.062 : pw * 0.938;
-    ctx.fillStyle = 'rgba(30,24,18,0.16)'; ctx.fillRect(sx, 0, px * 0.0018, ch); ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(sx + px * 0.002, 0, px * 0.0018, ch);
+    ctx.fillStyle = 'rgba(28,28,34,0.16)'; ctx.fillRect(sx, 0, px * 0.0018, ch); ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(sx + px * 0.002, 0, px * 0.0018, ch);
     ctx.restore();
 
     if (sd) {
@@ -281,9 +280,9 @@ export function openBook(opts) {
       ctx.save(); ctx.translate(right ? pw - 4 : 0, ty);
       ctx.beginPath(); ctx.roundRect(0, 0, tw, th, right ? [0, rr, rr, 0] : [rr, 0, 0, rr]); ctx.fillStyle = TABS[tabK % TABS.length]; ctx.fill(); ctx.clip();
       const s = ctx.createLinearGradient(right ? 0 : tw, 0, right ? tw : 0, 0);
-      s.addColorStop(0, 'rgba(0,0,0,0.3)'); s.addColorStop(0.22, 'rgba(0,0,0,0)'); s.addColorStop(0.8, 'rgba(255,255,255,0.1)'); s.addColorStop(1, 'rgba(255,255,255,0.28)');
+      s.addColorStop(0, 'rgba(0,0,0,0.2)'); s.addColorStop(0.22, 'rgba(0,0,0,0)'); s.addColorStop(0.8, 'rgba(255,255,255,0.1)'); s.addColorStop(1, 'rgba(255,255,255,0.28)');
       ctx.fillStyle = s; ctx.fillRect(0, 0, tw, th);
-      ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.font = font(650, px * 0.029); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(20,20,24,0.82)'; ctx.font = font(650, px * 0.029); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.translate(tw * (right ? 0.64 : 0.36), th / 2); ctx.rotate(right ? PI / 2 : -PI / 2);
       ctx.fillText(String(tabK + 1).padStart(2, '0'), 0, 1);
       ctx.restore();
@@ -374,13 +373,36 @@ export function openBook(opts) {
     for (let i = 0, ix = g.index.array; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; }
     return g;
   }
-  function printTexture(o) {
+  function printTexture(o, sheet, side) {
     const im = o.it._img, w = Math.min(px * o.w, 1000), h = w * o.h / o.w, b = o.b * w, [c, x] = sheet2d(w, h);
-    x.fillStyle = '#f7f5f0'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#fbfbfa'; x.fillRect(0, 0, w, h);
     if (im) { x.imageSmoothingQuality = 'high'; x.drawImage(im, b, b, w - 2 * b, h - 2 * b); } else { x.fillStyle = '#c9ccd2'; x.fillRect(b, b, w - 2 * b, h - 2 * b); }
     x.strokeStyle = 'rgba(0,0,0,0.16)'; x.lineWidth = 1; x.strokeRect(b, b, w - 2 * b, h - 2 * b);
     x.strokeStyle = 'rgba(0,0,0,0.12)'; x.lineWidth = 2; x.strokeRect(0, 0, w, h);
-    return tex(c);
+    const t = tex(c);
+    if (o.it.video) clips.push({ it: o.it, x, t, b, w: w - 2 * b, h: h - 2 * b, sheet, side, el: null, on: false, shown: -1 });
+    return t;
+  }
+
+  // ───────── clips: they play, without sound, in their print while its page lies open, and hold still while a page turns ─────────
+  const clips = [];
+  function playClips() {
+    if (reduced) return false;
+    const calm = leaves.every((l) => l.still) && !dragging && !closed;
+    let any = false;
+    clips.forEach((c) => {
+      const open = calm && (c.side > 0 ? c.sheet === turned : c.sheet === turned - 1) && turned > 0 && (!narrow() || focus === c.side);
+      if (open && !c.el) {
+        const v = c.el = document.createElement('video');
+        v.muted = v.loop = v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.src = src(c.it.video);
+      }
+      if (open !== c.on) { c.on = open; if (open) { const q = c.el.play(); if (q) q.catch(() => {}); } else if (c.el) c.el.pause(); }
+      if (!open) return;
+      any = true;
+      const v = c.el;
+      if (v.readyState >= 2 && v.currentTime !== c.shown) { c.shown = v.currentTime; c.x.drawImage(v, c.b, c.b, c.w, c.h); c.t.needsUpdate = true; }
+    });
+    return any;
   }
   // paper tape, its ends torn
   function tapeTexture(seed) {
@@ -388,9 +410,9 @@ export function openBook(opts) {
     x.beginPath(); x.moveTo(8, 1);
     x.lineTo(w - 8, 1); for (let y = 1; y < h; y += 5) x.lineTo(w - 3 - R() * 9, y); x.lineTo(w - 8, h - 1);
     x.lineTo(8, h - 1); for (let y = h - 1; y > 0; y -= 5) x.lineTo(3 + R() * 9, y); x.closePath(); x.clip();
-    x.fillStyle = 'rgba(233,222,196,0.8)'; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i++) { x.fillStyle = R() < 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(110,90,50,0.05)'; x.fillRect(R() * w, 0, 0.6 + R() * 2.4, h); }
-    x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(0, 0, w, 2); x.fillStyle = 'rgba(90,70,40,0.16)'; x.fillRect(0, h - 2, w, 2);
+    x.fillStyle = 'rgba(236,236,233,0.66)'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { x.fillStyle = R() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(60,60,66,0.025)'; x.fillRect(R() * w, 0, 0.6 + R() * 2.4, h); }
+    x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(0, 0, w, 2); x.fillStyle = 'rgba(50,50,56,0.18)'; x.fillRect(0, h - 2, w, 2);
     return tex(c);
   }
 
@@ -416,50 +438,54 @@ export function openBook(opts) {
   let frontBox, sheen;
   function buildBoards() {
     const w = Math.round(px * CW), h = Math.round(px * CH), k = px;
-    // colour: graphite with hairlines, the title inlaid in brass
+    // colour: grey aluminium with hairlines, the title cut into it
     const [c, x] = sheet2d(w, h);
-    x.fillStyle = '#42454c'; x.fillRect(0, 0, w, h); hairlines(x, w, h, 11, 15000, 0.085);
+    x.fillStyle = '#6b6b6d'; x.fillRect(0, 0, w, h); hairlines(x, w, h, 11, 15000, 0.12);
     // relief and gloss: height in red (bump reads it), roughness in green, metal in blue
     const [d, y] = sheet2d(w, h);
     y.fillStyle = 'rgb(128,108,255)'; y.fillRect(0, 0, w, h); hairlines(y, w, h, 12, 9000, 0.09);
-    const tx = w * 0.17, ty = h * 0.235, big = k * 0.092;
+    const tx = w * 0.205, ty = h * 0.172, big = k * 0.092;
     x.textBaseline = y.textBaseline = 'alphabetic';
     x.font = y.font = font(680, big);
+    const [ec, e] = sheet2d(w, h); e.textBaseline = 'alphabetic';
     const fitW = Math.min(1, (w * 0.7) / x.measureText(title).width);
-    const f1 = font(680, big * fitW), f2 = font(500, k * 0.036);
-    [[title, f1, tx, ty], [name, f2, tx, ty + k * 0.078]].forEach(([t, f, a, b]) => {
+    const f1 = font(680, big * fitW), f2 = font(620, k * 0.042);
+    [[title, f1, tx, ty, 0.0026], [name, f2, tx, ty + k * 0.082, 0.0013]].forEach(([t, f, a, b, edge]) => {
       x.font = y.font = f;
-      x.save(); x.shadowColor = 'rgba(0,0,0,0.55)'; x.shadowBlur = k * 0.004; x.shadowOffsetY = k * 0.002; x.fillStyle = '#ffdba0'; x.fillText(t, a, b); x.restore();
-      y.save(); y.shadowColor = 'rgb(205,90,150)'; y.shadowBlur = k * 0.002; y.fillStyle = 'rgb(214,96,96)'; y.fillText(t, a, b); y.restore();
+      // a dark floor, and light catching the lower edge of the cut
+      e.font = f; e.fillStyle = 'rgba(255,255,255,0.4)'; e.fillText(t, a, b + k * edge); e.fillStyle = '#0d0d0e'; e.fillText(t, a, b);
+      y.fillStyle = 'rgb(40,190,60)'; y.fillText(t, a, b);
     });
     // a groove along the hinge side and a fine line around the edge
-    const gx = w * 0.085;
+    const gx = w * (HOOK.x - 0.002) / CW;
     [[x, 'rgba(0,0,0,0.6)', 'rgba(255,255,255,0.2)'], [y, 'rgb(40,150,255)', 'rgb(170,80,255)']].forEach(([q, a, b]) => {
       q.fillStyle = a; q.fillRect(gx, 0, k * 0.004, h); q.fillStyle = b; q.fillRect(gx + k * 0.004, 0, k * 0.0016, h);
       q.strokeStyle = a; q.lineWidth = k * 0.0018; q.beginPath(); q.roundRect(k * 0.018, k * 0.018, w - k * 0.036, h - k * 0.036, k * 0.02); q.stroke();
     });
     const orm = tex(d, true);
     // the broad sheen that slides over the metal as it tilts
-    const [sc, z] = sheet2d(256, 256), sg = z.createLinearGradient(0, 40, 256, 216);
-    [[0, 0.03], [0.24, 0.1], [0.4, 0.42], [0.5, 0.3], [0.62, 0.06], [0.8, 0.12], [1, 0.03]].forEach(([q, v]) => { const n = Math.round(v * 255); sg.addColorStop(q, 'rgb(' + n + ',' + n + ',' + Math.round(n * 1.06) + ')'); });
+    const [sc, z] = sheet2d(256, 256), sg = z.createLinearGradient(20, 0, 110, 256);
+    [[0, 0.5], [0.22, 0.4], [0.42, 0.2], [0.58, 0.07], [0.74, 0.13], [1, 0.05]].forEach(([q, v]) => { const n = Math.round(v * 255); sg.addColorStop(q, 'rgb(' + n + ',' + n + ',' + n + ')'); });
     z.fillStyle = sg; z.fillRect(0, 0, 256, 256);
-    sheen = tile(sc, 0.62, 0.62); sheen.wrapS = sheen.wrapT = T.MirroredRepeatWrapping;
-    const metal = new T.MeshPhysicalMaterial({ map: tex(c), metalness: 1, roughness: 0.95, roughnessMap: orm, bumpMap: orm, bumpScale: 1.1, anisotropy: 0.7, anisotropyRotation: PI / 2, emissive: 0xffffff, emissiveIntensity: 0.3, emissiveMap: sheen, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
-    const rim = new T.MeshStandardMaterial({ color: 0x9a9ea6, metalness: 1, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+    sheen = tile(sc, 0.9, 0.9); sheen.wrapS = sheen.wrapT = T.MirroredRepeatWrapping;
+    const metal = new T.MeshPhysicalMaterial({ map: tex(c), metalness: 1, roughness: 0.95, roughnessMap: orm, bumpMap: orm, bumpScale: 1.1, anisotropy: 0.7, anisotropyRotation: PI / 2, emissive: 0xffffff, emissiveIntensity: 0.34, emissiveMap: sheen, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+    const rim = new T.MeshStandardMaterial({ color: 0xa2a2a3, metalness: 1, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
     const geo = plate(CW, CH, 0.03, CT, 0.005);
     frontBox = new T.Mesh(geo, [metal, rim]); frontBox.position.set(boardMid, 0, 0); frontBox.receiveShadow = true; front.add(frontBox);
-    const plain = new T.MeshStandardMaterial({ color: 0x5a5e66, metalness: 1, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+    const cutText = new T.Mesh(new T.PlaneGeometry(CW, CH), new T.MeshStandardMaterial({ map: tex(ec), transparent: true, depthWrite: false, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    cutText.rotation.x = -PI / 2; cutText.position.set(boardMid, CT + 0.0005, 0); cutText.receiveShadow = true; front.add(cutText);
+    const plain = new T.MeshStandardMaterial({ color: 0x5c5c5e, metalness: 1, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
     const back = new T.Mesh(geo, [plain, rim]); back.position.set(boardMid, -CT, 0); back.receiveShadow = back.castShadow = true; book.add(back);
     // cloth lining on the inside of both boards, stitched around
     const [lc, l] = sheet2d(w * 0.7, h * 0.7), lw = lc.width, lh = lc.height;
-    l.fillStyle = '#34383f'; l.fillRect(0, 0, lw, lh);
+    l.fillStyle = '#8d959f'; l.fillRect(0, 0, lw, lh);
     for (let i = 0; i < lw; i += 3) { l.fillStyle = 'rgba(255,255,255,0.045)'; l.fillRect(i, 0, 1, lh); }
     for (let i = 0; i < lh; i += 3) { l.fillStyle = 'rgba(0,0,0,0.12)'; l.fillRect(0, i, lw, 1); }
     l.globalCompositeOperation = 'soft-light'; l.fillStyle = l.createPattern(paperGrain, 'repeat'); l.fillRect(0, 0, lw, lh); l.globalCompositeOperation = 'source-over';
     const q = k * 0.7, inset = q * 0.03;
     l.setLineDash([q * 0.014, q * 0.009]); l.lineWidth = q * 0.0036; l.lineCap = 'round';
-    l.strokeStyle = 'rgba(0,0,0,0.5)'; l.strokeRect(inset, inset + 1.5, lw - 2 * inset, lh - 2 * inset);
-    l.strokeStyle = '#b99a63'; l.strokeRect(inset, inset, lw - 2 * inset, lh - 2 * inset);
+    l.strokeStyle = 'rgba(0,0,0,0.35)'; l.strokeRect(inset, inset + 1.5, lw - 2 * inset, lh - 2 * inset);
+    l.strokeStyle = '#d5dae0'; l.strokeRect(inset, inset, lw - 2 * inset, lh - 2 * inset);
     const lining = new T.MeshStandardMaterial({ map: tex(lc), roughness: 0.95, metalness: 0, bumpMap: tile(paperGrain, 7, 9), bumpScale: 0.8 });
     const lg = plate(CW - 0.05, CH - 0.03, 0.02, 0.0016, 0.0005);
     const li = new T.Mesh(lg, lining); li.rotation.x = PI; li.position.set(boardMid + 0.012, 0.0004, 0); li.receiveShadow = true; front.add(li);
@@ -472,15 +498,19 @@ export function openBook(opts) {
       for (let i = 0; i < 3; i++) { const b = new T.Mesh(new T.CylinderGeometry(0.0125, 0.0125, 0.041, 24), i % 2 ? steel : satin); b.rotation.x = PI / 2; b.position.set(-0.022, CT - 0.004, f * H + (i - 1) * 0.0435); b.castShadow = true; front.add(b); }
     });
     // the spine plate, the rings standing on it
-    const sp = new T.Mesh(plate(0.118, CH, 0.014, 0.012, 0.004), new T.MeshStandardMaterial({ color: 0x4d515a, metalness: 1, roughness: 0.34 })); sp.position.set(0, -0.0125, 0); sp.receiveShadow = true; book.add(sp);
+    const sp = new T.Mesh(plate(0.118, CH, 0.014, 0.012, 0.004), new T.MeshStandardMaterial({ color: 0x6a6a6c, metalness: 1, roughness: 0.34 })); sp.position.set(0, -0.0125, 0); sp.receiveShadow = true; book.add(sp);
     [-0.47, -0.18, 0.18, 0.47].forEach((f, i) => screw(book, 0, 0, f * H, 0.009, i));
     const rg = new T.TorusGeometry(RR, 0.0062, 14, 40, PI);
     RINGS.forEach((f) => {
       const r = new T.Mesh(rg, steel); r.position.set(0, 0.012, f * H); r.castShadow = true; book.add(r);
       const j = new T.Mesh(new T.CylinderGeometry(0.0078, 0.0078, 0.004, 16), steel); j.rotation.z = PI / 2; j.position.set(0, 0.012 + RR, f * H); book.add(j);
     });
-    // the eye at the foot of the spine, where the keyring hangs
-    const eye = new T.Mesh(new T.TorusGeometry(0.017, 0.0055, 12, 32), steel); eye.rotation.x = PI / 2; eye.position.set(0, -0.006, CH / 2 + 0.013); eye.castShadow = true; book.add(eye);
+    // two rings standing through slots in the cover, on the groove; the upper one carries the keyring
+    const slot = new T.MeshStandardMaterial({ color: 0x060606, roughness: 0.9 }), arc = new T.TorusGeometry(0.034, 0.0062, 14, 36, PI);
+    [HOOK.z, -HOOK.z].forEach((z) => {
+      const h = new T.Mesh(plate(0.098, 0.03, 0.0148, 0.0016, 0.0004), slot); h.position.set(HOOK.x, CT, z); h.receiveShadow = true; front.add(h);
+      const a = new T.Mesh(arc, steel); a.position.set(HOOK.x, CT - 0.004, z); a.castShadow = true; front.add(a);
+    });
   }
 
   // ───────── the soft dark patch the book leaves on the table ─────────
@@ -494,18 +524,20 @@ export function openBook(opts) {
   const DEEP = dark ? 0.85 : 0.42;
 
   // ───────── the keyring: a chain, a split ring and an acrylic charm and a small bell, each free to swing and turn ─────────
-  // Points joined by lengths (Verlet). Down is down the page and slightly into the table.
+  // Points joined by lengths (Verlet). Down is down the page and slightly
+  // into the cover, which they lie against and are carried round by when it opens.
+  const closedY = Math.max(stackTop, 0.012 + RR + 0.008) + 0.004;
   const key = (() => {
     const g = new T.Group(); scene.add(g);
-    const LINKS = 5, PITCH = 0.0255, SR = 0.035;
+    const LINKS = 4, PITCH = 0.0255, SR = 0.035;
     const pts = [], sticks = [];
     let artMat = null, shine = null;
     const point = (x, y, z, m) => { const p = { x, y, z, px: x, py: y, pz: z, w: m ? 1 / m : 0 }; pts.push(p); return p; };
     const join = (a, b, l) => { sticks.push({ a, b, l: l == null ? Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) : l }); };
-    const z0 = CH / 2 + 0.03, y0 = -0.006;
-    const chain = [point(0, y0, z0, 0)];
-    for (let i = 1; i <= LINKS; i++) { chain.push(point(0, y0, z0 + i * PITCH, 0.5)); join(chain[i - 1], chain[i], PITCH); }
-    const hub = point(0, y0, z0 + LINKS * PITCH + SR, 0.8); join(chain[LINKS], hub, SR);
+    const x0 = HOOK.x, z0 = HOOK.z + 0.004, y0 = closedY + CT + 0.024, low = new T.Vector3(), out = new T.Vector3();
+    const chain = [point(x0, y0, z0, 0)];
+    for (let i = 1; i <= LINKS; i++) { chain.push(point(x0, y0, z0 + i * PITCH, 0.5)); join(chain[i - 1], chain[i], PITCH); }
+    const hub = point(x0, y0, z0 + LINKS * PITCH + SR, 0.8); join(chain[LINKS], hub, SR);
     // the oval links, every other one turned a quarter
     const oval = new T.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => { const a = i / 24 * PI * 2, s = Math.sin(a); return new T.Vector3(Math.cos(a) * 0.0088, Math.sign(s) * 0.0075 + s * 0.0088, 0); }), true);
     const links = new T.InstancedMesh(new T.TubeGeometry(oval, 40, 0.003, 10, true), steel, LINKS); links.castShadow = true; links.frustumCulled = false; g.add(links);
@@ -515,7 +547,7 @@ export function openBook(opts) {
 
     const charm = (at, len, r, mass, build) => {
       const c = { at, len, r, spin: [0, 0], node: new T.Group(), hang: null, tip: null };
-      c.hang = point(Math.sin(at) * SR, y0 + 0.004, hub.z + Math.cos(at) * SR, 0.25); join(hub, c.hang, SR);
+      c.hang = point(x0 + Math.sin(at) * SR, y0 + 0.004, hub.z + Math.cos(at) * SR, 0.25); join(hub, c.hang, SR);
       c.tip = point(c.hang.x, y0 + 0.004, c.hang.z + len, mass); join(c.hang, c.tip, len);
       const loop = new T.Mesh(new T.TorusGeometry(0.0105, 0.0022, 10, 28), steel); loop.rotation.y = PI / 2; loop.position.y = -0.006; c.node.add(loop);
       build(c.node); c.node.traverse((o) => { if (o.isMesh) o.castShadow = !o.userData.clear; }); g.add(c.node); return c;
@@ -532,12 +564,12 @@ export function openBook(opts) {
         const hole = new T.Path(); hole.absarc(0, 0, CHARM.hole * k, 0, PI * 2, true); sh.holes.push(hole);
         const g2 = new T.ExtrudeGeometry(sh, { depth: t - 0.003, bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelOffset: -0.0015, bevelSegments: 3, curveSegments: 3 });
         g2.translate(0, 0, -t / 2 + 0.0015);
-        const clear = (o) => new T.MeshPhysicalMaterial(Object.assign({ transparent: true, depthWrite: false, metalness: 0, roughness: 0.24, specularIntensity: 0.22 }, o));
+        const clear = (o) => new T.MeshPhysicalMaterial(Object.assign({ transparent: true, depthWrite: false, metalness: 0, roughness: 0.42, specularIntensity: 0.22 }, o));
         const body = add(n, g2, [clear({ color: 0xdfeaf5, opacity: dark ? 0.2 : 0.26, specularIntensity: 0 }), clear({ color: dark ? 0xe9f3ff : 0x9db4ca, opacity: dark ? 0.62 : 0.55, side: T.DoubleSide, specularIntensity: 1, envMapIntensity: 1.7 })], 0, hang, 0);
         const [gc, gx] = sheet2d(128, 128), gg = gx.createLinearGradient(0, 20, 128, 108);
         [[0, 0], [0.36, 0], [0.42, 0.5], [0.52, 0.5], [0.56, 0], [0.61, 0], [0.63, 0.35], [0.66, 0.35], [0.68, 0], [1, 0]].forEach(([q, v]) => gg.addColorStop(q, 'rgb(' + [v, v, v].map((a) => Math.round(a * 255)).join() + ')'));
         gx.fillStyle = gg; gx.fillRect(0, 0, 128, 128); shine = tile(gc, 2.6, 2.6);
-        const glare = clear({ color: 0x000000, ...LIGHT, envMapIntensity: dark ? 2 : 0.8, emissive: 0xffffff, emissiveMap: shine, emissiveIntensity: 0.2 });
+        const glare = clear({ color: 0x000000, ...LIGHT, envMapIntensity: dark ? 1.1 : 0.6, emissive: 0xffffff, emissiveMap: shine, emissiveIntensity: 0.1 });
         const gloss = add(n, g2, [glare, clear({ color: 0x000000, ...LIGHT })], 0, hang, 0);
         body.renderOrder = 2; gloss.renderOrder = 3; body.userData.clear = gloss.userData.clear = true;
         const [l, tp, rt, bt] = CHARM.art, art = new T.PlaneGeometry((rt - l) * k, (tp - bt) * k);
@@ -555,11 +587,19 @@ export function openBook(opts) {
         add(n, new T.CylinderGeometry(0.0036, 0.005, 0.006, 16), steel, 0, -0.0165, 0);
       })
     ];
-    const G = 7.5, down = [0, -0.22 * G, G];
+    // with the cover laid open the keyring is behind it
+    const hidden = () => cover.still && cover.th[0] > 3;
+    const G = 7.5, down = [0, -0.3 * G, G];
+    const lift = new Map(pts.map((p) => [p, 0.011]));      // how far each stays off the metal
+    lift.set(charms[1].tip, 0.021);
     let held = null, live = 1;
     const at = new T.Vector3();
     function step(dt) {
-      const root0 = pts[0]; at.set(0, y0, z0); book.localToWorld(at);
+      if (hidden()) { live = 0; return; }
+      const root0 = pts[0]; at.set(x0, CT + 0.024, z0); front.localToWorld(at);
+      low.set(0, CT, 0); front.localToWorld(low); out.set(0, 1, 0).transformDirection(front.matrixWorld);
+      // a charm that turns edge-on stands off the metal by its own width
+      const wide = Math.abs(Math.sin(charms[0].spin[0])) * 0.1; lift.set(charms[0].tip, 0.013 + wide); lift.set(charms[0].hang, 0.013 + wide * 0.5);
       root0.px = root0.x = at.x; root0.py = root0.y = at.y; root0.pz = root0.z = at.z;
       const keep = Math.exp(-1.05 * dt);
       let e = 0;
@@ -569,7 +609,7 @@ export function openBook(opts) {
         p.x += vx + down[0] * dt * dt; p.y += vy + down[1] * dt * dt; p.z += vz + down[2] * dt * dt;
         e = Math.max(e, (vx * vx + vy * vy + vz * vz) / (dt * dt));
       }
-      if (held) { const p = held.p, k = 1 - Math.exp(-38 * dt); p.x += (held.x - p.x) * k; p.y += (0.02 - p.y) * k; p.z += (held.z - p.z) * k; }
+      if (held) { const p = held.p, k = 1 - Math.exp(-38 * dt); p.x += (held.x - p.x) * k; p.y += (closedY + CT + 0.05 - p.y) * k; p.z += (held.z - p.z) * k; }
       for (let n = 0; n < 10; n++) {
         for (const s of sticks) {
           const a = s.a, b = s.b, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz) || 1e-6, w = a.w + b.w, k = (l - s.l) / l / w;
@@ -579,13 +619,14 @@ export function openBook(opts) {
         for (let i = 0; i < charms.length; i++) for (let j = i + 1; j < charms.length; j++) {
           aside(charms[j].hang, charms[i].hang, 0.044); near(charms[i].tip, charms[j].tip, charms[i].r + charms[j].r, charms[i], charms[j], n);
         }
-        for (let i = 1; i < pts.length; i++) { const lo = pts[i] === charms[1].tip ? 0.022 : TABLE + 0.03; if (pts[i].y < lo) pts[i].y = lo; }
-        // nor through the foot of the binder
-        charms.forEach((c) => { const p = c.tip, lim = CH / 2 + c.r; if (p.z < lim && p.y < CT) p.z = lim; });
+        for (let i = 1; i < pts.length; i++) {
+          const p = pts[i], d = (p.x - low.x) * out.x + (p.y - low.y) * out.y + (p.z - low.z) * out.z - lift.get(p);
+          if (d < 0) { p.x -= out.x * d; p.y -= out.y * d; p.z -= out.z * d; }
+        }
       }
       charms.forEach((c, i) => {
         // each turns on its own loop: carried round by the swing, and wound back
-        const vx = (c.tip.x - c.tip.px) / dt; c.spin[1] += (vx * (i % 2 ? -9 : 13) - c.spin[0] * 34 - c.spin[1] * 1.7) * dt; c.spin[0] += c.spin[1] * dt;
+        const vx = (c.tip.x - c.tip.px) / dt; c.spin[1] += (vx * (i % 2 ? -9 : 13) - c.spin[0] * 46 - c.spin[1] * 2.4) * dt; c.spin[0] += c.spin[1] * dt;
         e = Math.max(e, c.spin[1] * c.spin[1] * 0.0004);
       });
       live = held ? 1 : e;
@@ -598,14 +639,16 @@ export function openBook(opts) {
       const k = (l - d) / d * 0.5; a.x -= dx * k; a.y -= dy * k * 0.4; a.z -= dz * k; b.x += dx * k; b.y += dy * k * 0.4; b.z += dz * k;
       if (ca && n === 0) { const hit = (l - d) * 260; ca.spin[1] -= hit; cb.spin[1] += hit; }     // a knock sets them turning
     }
-    const X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), M = new T.Matrix4(), P = new T.Vector3(), q = new T.Quaternion(), one = new T.Vector3(1, 1, 1), up = new T.Vector3(0, 1, 0);
+    const X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), M = new T.Matrix4(), P = new T.Vector3(), q = new T.Quaternion(), one = new T.Vector3(1, 1, 1);
     // a frame hanging from a to b, facing up as far as it can, turned by an angle about its own length
     function frameOf(a, b, turnBy) {
-      Y.set(a.x - b.x, a.y - b.y, a.z - b.z).normalize(); X.crossVectors(Y, up).normalize(); Z.crossVectors(X, Y);
+      Y.set(a.x - b.x, a.y - b.y, a.z - b.z).normalize(); X.crossVectors(Y, out).normalize(); Z.crossVectors(X, Y);
       const c = Math.cos(turnBy), s = Math.sin(turnBy), x = X.clone().multiplyScalar(c).addScaledVector(Z, s); Z.multiplyScalar(c).addScaledVector(X, -s); X.copy(x);
       M.makeBasis(X, Y, Z); return q.setFromRotationMatrix(M);
     }
     function pose() {
+      g.visible = !hidden();
+      if (!g.visible) return;
       for (let i = 0; i < LINKS; i++) {
         const a = chain[i], b = chain[i + 1]; frameOf(a, b, i % 2 ? 1.25 : 0.32); P.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
         links.setMatrixAt(i, M.compose(P, q, one));
@@ -625,7 +668,7 @@ export function openBook(opts) {
     }
     function push(p, vx, vz) { p.px -= vx; p.pz -= vz; live = 1; }
     function knock(k) { charms.forEach((c, i) => { push(c.tip, k * (0.6 + i * 0.35) * 0.0045, -Math.abs(k) * 0.0022); c.spin[1] += k * (i % 2 ? -5 : 6); }); push(hub, k * 0.002, 0); }
-    const paint = (im) => { if (im) { artMat.map = artMat.emissiveMap = tex(im); artMat.emissive.set(0xffffff); artMat.emissiveIntensity = 0.16; artMat.needsUpdate = true; } };
+    const paint = (im) => { if (im) { artMat.map = artMat.emissiveMap = tex(im); artMat.emissive.set(0xffffff); artMat.emissiveIntensity = 0.06; artMat.needsUpdate = true; } };
     return { paint, step, pose, find, push, knock, hold: (h) => { held = h; if (h) live = 1; }, held: () => held, busy: () => live > 0.00006, wake: () => { live = 1; } };
   })();
 
@@ -636,12 +679,11 @@ export function openBook(opts) {
   const cover = { i: 0, goal: 0, ph: [0, 0], th: [0, 0], te: [0, 0], still: true };
   const leaves = [cover], sheets = [];
   const tilt = { x: [0, 0], z: [0, 0], gx: 0, gz: 0 };     // the whole book gives a little under the hand
-  const closedY = Math.max(stackTop, 0.012 + RR + 0.008) + 0.004;
   function placeCover() {
     const th = clamp(cover.th[0], 0, PI), f = (1 - Math.cos(th)) / 2;
     front.position.set(0, closedY * (1 - f) + Math.sin(th) * 0.02, 0);
     front.rotation.z = th;
-    if (sheen) sheen.offset.set(0.12 + th * 0.42 + tilt.z[0] * 2.4, 0.2 + tilt.x[0] * 2.4);
+    if (sheen) sheen.offset.set(0.04 + th * 0.3 + tilt.z[0] * 1.8, 0.06 + th * 0.25 + tilt.x[0] * 1.8);
     if (frontBox) frontBox.castShadow = th > 0.01 && th < PI - 0.01;
     patches[0].material.opacity = DEEP; patches[1].material.opacity = DEEP * smooth(th / PI * 1.7 - 0.7);
   }
@@ -694,7 +736,7 @@ export function openBook(opts) {
 
   // ───────── camera ─────────
   let view = { w: 1, h: 1 };
-  const padT = () => (view.h < 520 ? 52 : 78), PAD_B = 14;     // the title and the hint above
+  const padT = () => (view.h < 520 ? 52 : 84), PAD_B = 30;     // the title and the hint above
   const narrow = () => view.w / view.h < 0.85;
   let focus = 1;
   const cam = { x: [0, 0], z: [0, 0], d: [0, 0], set: false };
@@ -702,13 +744,13 @@ export function openBook(opts) {
   // spread would be small, so there it stays close to one page at a time (focus: 1 the right-hand page, -1 the left).
   function camGoal() {
     const vh = 2 * Math.tan(camera.fov * PI / 360), aspect = view.w / view.h, use = (view.h - padT() - PAD_B) / view.h;
-    const deep = (CH + KEY + 0.07) * Math.sin(EL) + 0.05, e = smooth(cover.th[0] / PI);
+    const deep = (CH + 0.1) * Math.sin(EL) + 0.05, e = smooth(cover.th[0] / PI);
     const dist = (span) => Math.max(span / (vh * aspect * (narrow() ? 0.955 : 0.9)), deep / (vh * use * 0.965));
-    // from the charm at the foot of the spine to the tabs at the far edge
-    const l = 0.165, r = GUT + SW + 0.02, one = dist(l + r + 0.03), mid = (r - l) / 2;
+    // from the spine to the tabs at the far edge
+    const l = 0.075, r = GUT + SW + 0.02, one = dist(l + r + 0.03), mid = (r - l) / 2;
     const c = { x: narrow() ? mid : CW / 2 + 0.012, d: one };
     const o = narrow() ? { x: focus * mid, d: one } : { x: 0, d: dist(2 * r + 0.06) };
-    return { x: lerp(c.x, o.x, e), z: (KEY - 0.07) / 2, d: lerp(c.d, o.d, e) };
+    return { x: lerp(c.x, o.x, e), z: 0.012, d: lerp(c.d, o.d, e) };
   }
   function stepCam(dt) {
     const g = camGoal();
@@ -749,15 +791,16 @@ export function openBook(opts) {
       leaves.forEach((L) => { const a = stepLeaf(L, DT); kick += a * (L.i ? 0.12 : 0.5); if (!L.still) moving = true; });
       tilt.z[1] += kick * 0.02;
       spring(tilt.x, tilt.gx, 6, DT); spring(tilt.z, tilt.gz, 6, DT);
-      book.rotation.set(tilt.x[0], 0, tilt.z[0]); book.updateMatrixWorld();
+      placeCover(); book.rotation.set(tilt.x[0], 0, tilt.z[0]); book.updateMatrixWorld();
       if (stepCam(DT)) moving = true;
-      if (!reduced || key.held()) key.step(DT);
+      key.step(DT);
     }
     if (Math.abs(tilt.x[1]) + Math.abs(tilt.z[1]) + Math.abs(tilt.x[0] - tilt.gx) + Math.abs(tilt.z[0] - tilt.gz) > 0.0004) moving = true;
     leaves.forEach((L) => { if (L.dirty) { L.dirty = false; if (L.i) shape(L); } });
     placeCover(); show(); placeCam(); key.pose();
+    const playing = playClips();
     renderer.render(scene, camera);
-    if (moving || dragging || key.busy()) wake(); else { last = 0; left = 0; }
+    if (playing || moving || dragging || key.busy()) wake(); else { last = 0; left = 0; }
   }
 
   // ───────── turning ─────────
@@ -817,11 +860,12 @@ export function openBook(opts) {
     return (lo + hi) / 2;
   }
   let dragging = null, over = null;
+  const KEYY = closedY + CT + 0.02;        // the height at which the keyring lies on the closed cover
   canvas.addEventListener('pointerdown', (ev) => {
     if (dragging || !ready) return;
     const p = at(ev), base = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, moved: false };
-    const charm = key.find(at(ev, 0), ev.pointerType === 'mouse' ? 0.05 : 0.085);
-    if (charm && p.z > CH / 2) { dragging = Object.assign(base, { charm }); key.hold({ p: charm, x: p.x, z: p.z }); }
+    const shut = cover.th[0] < 0.2, k = at(ev, KEYY), charm = shut && key.find(k, ev.pointerType === 'mouse' ? 0.07 : 0.095);
+    if (charm) { dragging = Object.assign(base, { charm }); key.hold({ p: charm, x: k.x, z: k.z }); }
     else {
       if (Math.abs(p.z) > CH / 2 + 0.06 || Math.abs(p.x) > GUT + SW + 0.05) return;
       const tab = tabAt(p);
@@ -844,12 +888,13 @@ export function openBook(opts) {
       // the book leans very slightly towards the pointer, and a charm brushed in passing swings
       const r = canvas.getBoundingClientRect();
       tilt.gz = -((ev.clientX - r.left) / r.width - 0.5) * 0.07; tilt.gx = ((ev.clientY - r.top) / r.height - 0.5) * 0.06;
-      if (over) { const c = key.find(p, 0.045); if (c) key.push(c, clamp((p.x - over.x) * 0.05, -0.004, 0.004), clamp((p.z - over.z) * 0.05, -0.004, 0.004)); }
-      over = p; canvas.style.cursor = key.find(p, 0.05) || Math.abs(p.z) < CH / 2 ? '' : 'default';
+      const k = at(ev, KEYY);
+      if (over && turned === 0) { const c = key.find(k, 0.06); if (c) key.push(c, clamp((k.x - over.x) * 0.05, -0.004, 0.004), clamp((k.z - over.z) * 0.05, -0.004, 0.004)); }
+      over = k; canvas.style.cursor = Math.abs(p.z) < CH / 2 ? '' : 'default';
       wake(); return;
     }
     if (ev.pointerId !== D.id) return;
-    if (D.charm) { key.hold({ p: D.charm, x: p.x, z: Math.max(p.z, CH / 2 + 0.03) }); D.moved = true; wake(); return; }
+    if (D.charm) { const k = at(ev, KEYY); key.hold({ p: D.charm, x: k.x, z: k.z }); D.moved = true; wake(); return; }
     if (!D.moved && Math.hypot(ev.clientX - D.sx, ev.clientY - D.sy) < 6) return;
     D.moved = true;
     if (D.tab != null) return;
@@ -900,6 +945,7 @@ export function openBook(opts) {
     box.classList.add('out');
     setTimeout(() => {
       ready = false; cancelAnimationFrame(raf);
+      clips.forEach((c) => { if (c.el) { c.el.pause(); c.el.removeAttribute('src'); c.el.load(); } });
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach((x) => { ['map', 'bumpMap', 'roughnessMap', 'emissiveMap'].forEach((k) => { if (x[k]) x[k].dispose(); }); x.dispose(); }); });
       env.dispose(); renderer.dispose(); renderer.forceContextLoss(); box.remove();
       root.style.overflow = ''; root.style.paddingRight = '';
@@ -912,7 +958,7 @@ export function openBook(opts) {
   posts.forEach((x) => x.media.forEach((it) => all.push(it)));
   const texts = [title, name].concat(posts.map((x) => [opts.tx(x, 'title'), opts.tx(x, 'place'), opts.tx(x, 'text'), when(x.date)].join(' ')),
     all.map((it) => opts.tx(it, 'place') + opts.tx(it, 'caption'))).join(' ') + '0123456789';
-  const fontsReady = document.fonts && document.fonts.load ? Promise.all([680, 650, 500, 400].map((w) => document.fonts.load(font(w, 40), texts).catch(() => {}))) : Promise.resolve();
+  const fontsReady = document.fonts && document.fonts.load ? Promise.all([680, 650, 620, 500, 400].map((w) => document.fonts.load(font(w, 40), texts).catch(() => {}))) : Promise.resolve();
   const charmReady = loadImg(new URL(CHARM.img, import.meta.url).href).then(key.paint);
   Promise.all([fontsReady, charmReady].concat(all.map((it) => loadImg(src(it.src || it.poster || '')).then((im) => {
     it._img = im; it._r = im ? im.naturalWidth / im.naturalHeight : 3 / 4;
@@ -929,7 +975,7 @@ export function openBook(opts) {
       const L = { i: s + 1, goal: 0, ph: [0, 0], th: [0, 0], te: [0, 0], gz: H * 0.3, jx: ((s * 7) % 5 - 2) * 0.0016, jz: ((s * 3) % 5 - 2) * 0.0016, still: true, geo, on: [], meshes: [new T.Mesh(geo, mat(f.cv, T.FrontSide)), new T.Mesh(geo, mat(flip(b.cv), T.BackSide))] };
       L.meshes.forEach((m) => { m.receiveShadow = true; book.add(m); });
       [[f.out, 1], [b.out, -1]].forEach(([out, side], n) => out.forEach((o, q) => {
-        if (o.kind === 'print') stick(L, printGeometry(o.w, o.h, q), new T.MeshStandardMaterial({ map: printTexture(o), roughness: 0.34, metalness: 0, envMapIntensity: 0.75, side: T.DoubleSide }), side, o.cx, o.cz, o.rot);
+        if (o.kind === 'print') stick(L, printGeometry(o.w, o.h, q), new T.MeshStandardMaterial({ map: printTexture(o, s + 1, side), roughness: 0.34, metalness: 0, envMapIntensity: 0.6, side: T.DoubleSide }), side, o.cx, o.cz, o.rot);
         else {
           const g = new T.PlaneGeometry(o.w, o.h, 6, 4), p = g.attributes.position.array; for (let i = 0; i < p.length; i += 3) { p[i + 1] = -p[i + 1]; p[i + 2] = EPS * (q > 1 ? 0.72 : 0.36); }
           for (let i = 0, ix = g.index.array; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; }
