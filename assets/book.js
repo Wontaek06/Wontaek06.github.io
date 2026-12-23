@@ -19,12 +19,13 @@ const RR = 0.052;                     // ring radius
 const HOOK = { x: 0.132, z: -0.35 };   // the ring through the cover that carries the keyring; two more stand below it
 // the pages: left and right cards in turn, the first with faint squares, so the pictures bring the colour; scraps are the
 // colours of the loose cards under them. ink is the colour of the words, as r,g,b
-const PAGE = { cards: ['#e9eaec', '#e9e5de'], grid: '96,122,158', ink: '30,31,34', scraps: ['#d6cbb6', '#b7c3cf'] };
+const PAGE = { cards: ['#e9eaec', '#e9e5de'], grid: '96,122,158', ink: '30,31,34', scraps: ['#d3cdbd', '#b3c2c8'] };
 // the title on the cover
 const COVER = { family: '"Bricolage Grotesque"', weight: 700, size: 0.09, track: -0.02 };
 // the title at the head of each note, and the owner's name
-const TITLE = { family: '"Pretendard Variable", Pretendard', weight: 800, size: 0.098, track: -0.025 };
-const TABS = ['#93d321', '#f29bc0', '#7cc0ee', '#e8382f', '#b795e8'];
+const TITLE = { family: '"Gowun Batang"', weight: 700, size: 0.09, track: -0.02 };
+const TABS = ['#4c6877', '#c7c2b2', '#cfdcdc', '#839191', '#e7e5cd'];
+const onTab = (c) => (parseInt(c.slice(1, 3), 16) < 110 ? '#f4f5f3' : '#1e1f22');      // the number on it
 const PI = Math.PI;
 // the acrylic charm: its picture (assets/keyring), and the outline of the clear acrylic left around it. Both are measured
 // from the hole for the ring, y upwards, in parts of the charm's height; art gives the picture's left, top, right, bottom.
@@ -117,17 +118,19 @@ export function openBook(opts) {
   box.className = 'book' + (dark ? ' dark' : '');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', ui('book'));
   box.innerHTML = '<div class="book-top"><p class="book-hint"></p></div><div class="book-stage"></div>' +
-    '<button type="button" class="book-spin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12c0-2.2 3.6-4 8-4s8 1.8 8 4-3.6 4-8 4c-1 0-2-.1-2.900-.25"/><path d="M11.500 12.800 8.600 15.700l2.900 2.900"/></svg><span></span></button>' +
+    '<div class="book-bar" role="group"><button type="button" class="book-turnb" aria-pressed="true"></button><button type="button" class="book-spin" aria-pressed="false"></button></div>' +
     '<button type="button" class="book-x" aria-label="' + ui('close') + '">×</button>';
   document.body.appendChild(box);
-  const stage = box.querySelector('.book-stage'), hint = box.querySelector('.book-hint'), spinB = box.querySelector('.book-spin');
-  hint.textContent = ui('book_open'); spinB.lastChild.textContent = ui('book_spin');
+  const stage = box.querySelector('.book-stage'), hint = box.querySelector('.book-hint'), spinB = box.querySelector('.book-spin'), turnB = box.querySelector('.book-turnb');
+  hint.textContent = ui('book_open'); turnB.textContent = ui('book_mode'); spinB.textContent = ui('book_spin');
   const bar = window.innerWidth - root.clientWidth;
   root.style.overflow = 'hidden'; if (bar > 0) root.style.paddingRight = bar + 'px';
 
   // ───────── scene, camera, light ─────────
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  // drawn finer than an ordinary screen shows, so small print and stickers stay crisp; eased off if the machine cannot keep up
+  let ratio = clamp((window.devicePixelRatio || 1) * 1.5, 1.5, 2), slow = 0;
+  renderer.setPixelRatio(ratio);
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
@@ -160,7 +163,7 @@ export function openBook(opts) {
   function tex(cv, data) {
     const t = new T.CanvasTexture(cv);
     t.colorSpace = data ? T.NoColorSpace : T.SRGBColorSpace;
-    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
     return t;
   }
   function tile(cv, rx, ry) { const t = tex(cv, true); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); return t; }
@@ -246,14 +249,15 @@ export function openBook(opts) {
     });
   }
   // cut out with a white edge, and the shade of that same outline
+  const FINE = 2.6;                      // stickers are small, so they get more pixels than the page
   function stickerTextures(o) {
-    const b = px * 0.0095, m = Math.ceil(b * 3), w = Math.round(o.w * px * 1.5), h = Math.round(o.h * px * 1.5), W2 = w + 2 * m, H2 = h + 2 * m;
+    const b = px * 0.0095 * FINE / 1.5, m = Math.ceil(b * 3), w = Math.round(o.w * px * FINE), h = Math.round(o.h * px * FINE), W2 = w + 2 * m, H2 = h + 2 * m;
     const [a, x] = sheet2d(W2, H2), e = b * 1.5; x.imageSmoothingQuality = 'high'; x.drawImage(o.t._img, m, m, w, h);
     const [sil, y] = sheet2d(W2, H2); y.drawImage(a, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#fbfbfa'; y.fillRect(0, 0, W2, H2);
     const [c, z] = sheet2d(W2, H2); for (let i = 0; i < 40; i++) z.drawImage(sil, Math.cos(i / 40 * 2 * PI) * e, Math.sin(i / 40 * 2 * PI) * e);
     const [d, v] = sheet2d(W2, H2); v.filter = 'blur(' + e * 0.45 + 'px) brightness(0)'; v.globalAlpha = 0.6; v.drawImage(c, e * 0.25, e * 0.4);
     z.drawImage(a, 0, 0);
-    return { map: tex(c), shade: tex(d), w: W2 / px / 1.5, h: H2 / px / 1.5 };
+    return { map: tex(c), shade: tex(d), w: W2 / px / FINE, h: H2 / px / FINE };
   }
   // inside the cover: a clear sleeve on the first card, and in it a label with the owner's name
   function drawInside(ctx, out, pw, ch) {
@@ -355,7 +359,7 @@ export function openBook(opts) {
       const s = ctx.createLinearGradient(right ? 0 : tw, 0, right ? tw : 0, 0);
       s.addColorStop(0, 'rgba(0,0,0,0.2)'); s.addColorStop(0.22, 'rgba(0,0,0,0)'); s.addColorStop(0.8, 'rgba(255,255,255,0.1)'); s.addColorStop(1, 'rgba(255,255,255,0.28)');
       ctx.fillStyle = s; ctx.fillRect(0, 0, tw, th);
-      ctx.fillStyle = 'rgba(20,20,24,0.82)'; ctx.font = font(650, px * 0.029); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = onTab(TABS[tabK % TABS.length]); ctx.font = font(650, px * 0.029); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.translate(tw * (right ? 0.64 : 0.36), th / 2); ctx.rotate(right ? PI / 2 : -PI / 2);
       ctx.fillText(String(tabK + 1).padStart(2, '0'), 0, 1);
       ctx.restore();
@@ -538,7 +542,7 @@ export function openBook(opts) {
     posts.forEach((t, k) => {
       const y = y0 + ((y1 - y0) - row * n) * 0.35 + row * (k + 0.5), wide = chip * 1.45;
       x.beginPath(); x.roundRect(m, y - chip / 2, wide, chip, px * 0.006); x.fillStyle = TABS[k % TABS.length]; x.fill();
-      x.fillStyle = 'rgba(20,20,24,0.82)'; x.textAlign = 'center'; x.font = font(650, chip * 0.62); x.fillText(String(k + 1).padStart(2, '0'), m + wide / 2, y + 1);
+      x.fillStyle = onTab(TABS[k % TABS.length]); x.textAlign = 'center'; x.font = font(650, chip * 0.62); x.fillText(String(k + 1).padStart(2, '0'), m + wide / 2, y + 1);
       x.textAlign = 'left'; x.fillStyle = 'rgb(' + PAGE.ink + ')';
       const tl = opts.tx(t, 'title').trim(), left = m + wide + px * 0.022, room = w - left - m * 0.6; let s = Math.min(px * 0.042, row * 0.6);
       x.font = font(620, s); s *= Math.min(1, room / Math.max(1, x.measureText(tl).width)); x.font = font(620, s); x.fillText(tl, left, y + 1);
@@ -876,6 +880,12 @@ export function openBook(opts) {
   }
 
   function stepLeaf(L, dt) {
+    if (L.fan) {
+      const [a, b] = L.fan, v = L.th[1]; spring(L.th, a, L.i ? 6.2 : 5.2, dt); spring(L.te, b, L.i ? 5.4 : 5.2, dt);
+      L.rest = Math.abs(L.th[0] - a) + Math.abs(L.te[0] - b) + Math.abs(L.th[1]) + Math.abs(L.te[1]) < 0.0015;
+      if (!L.rest) L.dirty = true;
+      return (L.th[1] - v) * 0.3;
+    }
     if (L.still) return 0;
     let tth, tte, k;
     if (L.drag != null) {
@@ -902,8 +912,27 @@ export function openBook(opts) {
     L.dirty = true;
     return (L.th[1] + L.te[1] - v0);
   }
+  // Held open to be looked at from every side: the sheets stand up from the rings one behind another, each bowed outwards by
+  // its own weight, the two at the place it was opened to nearest the middle.
+  function fan(on) {
+    if (!on) { leaves.forEach((L) => { if (L.fan) { L.fan = null; const g = L.i < turned ? PI : 0; L.still = false; L.goal = g; L.ph = [(L.th[0] + L.te[0]) / 2, 0]; L.pull = L.ph[0]; L.drag = null; L.wait = 0; L.landed = true; if (reduced) go(L.i, g); } }); wake(); return; }
+    const n = leaves.length;
+    leaves.forEach((L) => {
+      const right = L.i >= turned, k = right ? L.i - turned : turned - 1 - L.i, m = right ? n - turned : turned - 1;
+      let a = 0, b = 0;
+      if (L.i) {
+        // from the middle outwards, flatter and flatter
+        const t = (k + 0.55) / (m + 0.35), up = 1.32 * Math.pow(1 - t, 0.85) + 0.16, bow = 0.62 * Math.sin(Math.min(1, up / 1.1) * PI / 2);
+        a = up + bow * 0.42; b = Math.max(0.05 + 0.03 * (m - k), up - bow * 0.8);
+      }
+      L.fan = right ? [a, b] : [PI - a, PI - b]; L.still = false; L.rest = false; L.drag = null; L.goal = right ? 0 : PI;
+      if (reduced) { L.th = [L.fan[0], 0]; L.te = [L.fan[1], 0]; L.dirty = true; }
+    });
+    wake();
+  }
   function go(i, goal, delay) {
     const L = leaves[i];
+    if (orb.on) return;
     if (L.still && Math.abs(L.th[0] - goal) < 0.001) return;
     L.goal = goal; L.pull = L.still ? L.ph[0] : lerp(L.ph[0], goal, 0.35); L.drag = null; L.still = false; L.landed = false; L.wait = delay || 0;
     if (reduced) { L.th = [goal, 0]; L.te = [goal, 0]; L.ph = [goal, 0]; L.still = true; L.dirty = true; }
@@ -912,7 +941,7 @@ export function openBook(opts) {
 
   // ───────── camera ─────────
   let view = { w: 1, h: 1 };
-  const padT = () => (view.h < 520 ? 52 : 84), PAD_B = 30;     // the title and the hint above
+  const padT = () => (view.h < 520 ? 52 : 84), PAD_B = 62;     // the title and the hint above
   const narrow = () => view.w / view.h < 0.85;
   let focus = 1;
   const cam = { x: [0, 0], z: [0, 0], d: [0, 0], set: false };
@@ -934,18 +963,27 @@ export function openBook(opts) {
   function face() { const full = 2 * PI, n = Math.round(orb.a[0] / full) * full; orb.a[0] -= n; orb.ga = orb.gb = 0; orb.back = true; wake(); }
   function spin(on) {
     if (orb.on === on) return;
-    orb.on = on; box.classList.toggle('spin', on); spinB.setAttribute('aria-pressed', on ? 'true' : 'false');
-    if (!on) face();
+    if (on) {
+      dragging = null; key.hold(null);
+      // shut, or open at an end, it is opened near the middle for the while
+      orb.was = turned; const mid = 1 + Math.ceil(nSheets / 2);
+      if (nSheets > 1) { if (turned < 2) turned = mid; else if (turned >= leaves.length) turned = leaves.length - 1; }
+      orb.on = true; fan(true); orb.back = true; orb.ga = -0.36; orb.gb = 0.34;
+    } else {
+      orb.on = false; if (orb.was < 2) turned = orb.was; fan(false); focus = turned >= 2 ? -1 : 1; face();
+    }
+    box.classList.toggle('spin', on); spinB.setAttribute('aria-pressed', on ? 'true' : 'false'); turnB.setAttribute('aria-pressed', on ? 'false' : 'true');
     say(); wake();
   }
   function camGoal() {
-    const vh = 2 * Math.tan(camera.fov * PI / 360), aspect = view.w / view.h, use = (view.h - padT() - PAD_B) / view.h;
+    camera.fov = lerp(13, 24, orb.far[0]);        // closer, so what stands up comes forward
+    const vh = 2 * Math.tan(13 * PI / 360), aspect = view.w / view.h, use = (view.h - padT() - PAD_B) / view.h;
     const deep = (CH + 0.2) * Math.sin(EL) + 0.05, e = smooth(cover.th[0] / PI);
     const dist = (span) => Math.max(span / (vh * aspect * (narrow() ? 0.955 : 0.9)), deep / (vh * use * 0.965));
     // from the spine to the tabs at the far edge
     const l = 0.075, r = GUT + SW + 0.02, one = dist(l + r + 0.03), mid = (r - l) / 2;
     const c = { x: narrow() ? mid : CW / 2 + 0.012, d: one };
-    const o = narrow() && !orb.on ? { x: focus * mid, d: one } : { x: 0, d: dist(2 * r + 0.06) };
+    const o = narrow() && !orb.on ? { x: focus * mid, d: one } : { x: 0, d: dist((2 * r + 0.06) * (orb.on && narrow() ? 0.88 : 1)) };
     return { x: lerp(c.x, o.x, e), z: 0.012, d: lerp(c.d, o.d, e) };
   }
   function stepCam(dt) {
@@ -955,9 +993,9 @@ export function openBook(opts) {
     return Math.abs(cam.x[0] - g.x) + Math.abs(cam.d[0] - g.d) + Math.abs(cam.x[1]) + Math.abs(cam.d[1]) > 0.0012;
   }
   function placeCam() {
-    const d = cam.d[0];
+    const d = cam.d[0] * Math.tan(13 * PI / 360) / Math.tan(camera.fov * PI / 360);      // the size on screen holds while the lens changes
     qo.multiplyQuaternions(qa.setFromAxisAngle(AZ, orb.a[0]), qb.setFromAxisAngle(AX, orb.b[0]));
-    const mid = orb.far[0] * lerp(closedY / 2, 0.02, smooth(cover.th[0] / PI)), D = d * (1 + 0.1 * orb.far[0]);
+    const mid = orb.far[0] * 0.3, D = d * (1 + 0.1 * orb.far[0]);
     camera.position.set(0, D * Math.sin(EL), D * Math.cos(EL)).applyQuaternion(qo); camera.position.x += cam.x[0]; camera.position.y += mid; camera.position.z += cam.z[0];
     camera.up.set(0, 0, -1).applyQuaternion(qo);
     camera.lookAt(cam.x[0], mid, cam.z[0]);
@@ -982,6 +1020,7 @@ export function openBook(opts) {
   function wake() { if (!raf && ready) raf = requestAnimationFrame(frame); }
   function frame(now) {
     raf = 0;
+    const lap = last ? now - last : 0;
     const dt = last ? Math.min(0.04, Math.max(0, (now - last) / 1000)) : 1 / 60; last = now;
     left += dt;
     let moving = false, n = 0;
@@ -990,7 +1029,7 @@ export function openBook(opts) {
     while (left >= DT && n++ < 12) {
       left -= DT;
       let kick = 0;
-      leaves.forEach((L) => { const a = stepLeaf(L, DT); kick += a * (L.i ? 0.12 : 0.5); if (!L.still) moving = true; });
+      leaves.forEach((L) => { const a = stepLeaf(L, DT); kick += a * (L.i ? 0.12 : 0.5); if (!L.still && !(L.fan && L.rest)) moving = true; });
       tilt.z[1] += kick * 0.02;
       spring(tilt.x, tilt.gx, 6, DT); spring(tilt.z, tilt.gz, 6, DT);
       placeCover(); book.rotation.set(tilt.x[0], 0, tilt.z[0]); book.updateMatrixWorld();
@@ -1003,22 +1042,23 @@ export function openBook(opts) {
     placeCover(); show(); placeCam(); key.pose();
     const playing = playClips();
     renderer.render(scene, camera);
+    if (lap > 0 && lap < 200 && moving) { slow = lerp(slow, lap, 0.06); if (slow > 27 && ratio > 1) { ratio = Math.max(1, ratio - 0.25); slow = 0; renderer.setPixelRatio(ratio); } }
     if (playing || moving || dragging || key.busy()) wake(); else { last = 0; left = 0; }
   }
 
   // ───────── turning ─────────
-  function say() { hint.textContent = ui(orb.on ? 'book_free' : turned === 0 ? 'book_open' : 'book_turn'); spinB.lastChild.textContent = ui(orb.on ? 'book_front' : 'book_spin'); }
+  function say() { hint.textContent = ui(orb.on ? 'book_free' : turned === 0 ? 'book_open' : 'book_turn'); }
   function setTurned(n, dir) {
     turned = clamp(n, 0, leaves.length);
     // turning on, read the left-hand page first (the inside of the cover has nothing to read); turning back, the right
     focus = dir > 0 && turned >= 2 ? -1 : 1;
     say(); wake();
   }
-  function forward() { if (turned < leaves.length) { go(turned, PI); setTurned(turned + 1, 1); } }
-  function backward() { if (turned > 0) { go(turned - 1, 0); setTurned(turned - 1, -1); } }
+  function forward() { if (orb.on) { if (turned < leaves.length - 1) { orb.was = ++turned; fan(true); } return; } if (turned < leaves.length) { go(turned, PI); setTurned(turned + 1, 1); } }
+  function backward() { if (orb.on) { if (turned > 2) { orb.was = --turned; fan(true); } return; } if (turned > 0) { go(turned - 1, 0); setTurned(turned - 1, -1); } }
   // a step on: on an upright screen first to the other page of the spread, then over the leaf
-  function next() { if (narrow() && focus === -1 && turned < leaves.length) { focus = 1; wake(); } else forward(); }
-  function prev() { if (narrow() && focus === 1 && turned >= 2) { focus = -1; wake(); } else backward(); }
+  function next() { if (!orb.on && narrow() && focus === -1 && turned < leaves.length) { focus = 1; wake(); } else forward(); }
+  function prev() { if (!orb.on && narrow() && focus === 1 && turned >= 2) { focus = -1; wake(); } else backward(); }
   // a tab: turn every leaf between here and there, one shortly after another
   function jump(to) {
     to = clamp(to, 0, leaves.length);
@@ -1071,8 +1111,7 @@ export function openBook(opts) {
     const shut = cover.th[0] < 0.2, k = at(ev, KEYY), charm = shut && key.find(k, ev.pointerType === 'mouse' ? 0.07 : 0.095);
     if (charm) { dragging = Object.assign(base, { charm }); key.hold({ p: charm, x: k.x, z: k.z }); }
     else {
-      // a drag that starts beside the book turns the whole of it
-      if (Math.abs(p.z) > CH / 2 + 0.06 || p.x > GUT + SW + 0.05 || p.x < (turned ? -(GUT + SW + 0.05) : -0.09)) { dragging = Object.assign(base, { orbit: true, start: true }); grab(ev); return; }
+      if (Math.abs(p.z) > CH / 2 + 0.06 || Math.abs(p.x) > GUT + SW + 0.05) return;
       const tab = tabAt(p);
       if (tab >= 0) dragging = Object.assign(base, { tab });
       else {
@@ -1092,7 +1131,6 @@ export function openBook(opts) {
     orb.back = false; orb.ga += da; orb.gb = clamp(orb.gb + db, -UP, UP);
     orb.va = lerp(da / dt, orb.va, m); orb.vb = lerp(db / dt, orb.vb, m); orb.lx = ev.clientX; orb.ly = ev.clientY; orb.t = ev.timeStamp;
   }
-  let tapped = 0;
   canvas.addEventListener('pointermove', (ev) => {
     if (!ready) return;
     const D = dragging, p = at(ev);
@@ -1109,9 +1147,11 @@ export function openBook(opts) {
     if (ev.pointerId !== D.id) return;
     if (D.charm) { const k = at(ev, KEYY); key.hold({ p: D.charm, x: k.x, z: k.z }); D.moved = true; wake(); return; }
     if (!D.moved && Math.hypot(ev.clientX - D.sx, ev.clientY - D.sy) < 6) return;
-    if (D.orbit) { if (!D.moved) { tilt.gx = tilt.gz = 0; spin(true); D.moved = true; } orbit(ev); wake(); return; }
+    if (D.orbit) { D.moved = true; orbit(ev); wake(); return; }
+    // one page to the screen: a swipe towards the page beside it moves over to that page
+    if (!D.moved && D.tab == null && narrow() && turned && (ev.clientX < D.sx ? focus < 0 : focus > 0)) D.swipe = true;
     D.moved = true;
-    if (D.tab != null) return;
+    if (D.tab != null || D.swipe) return;
     const L = leaves[D.i]; L.still = false; L.wait = 0; L.landed = false; L.drag = angleFor(D, ev);
     if (D.i) L.gz += (D.gz - L.gz) * 0.3;
     wake();
@@ -1121,8 +1161,8 @@ export function openBook(opts) {
     dragging = null;
     try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
     if (D.orbit) {
-      if (D.moved) { const run = Math.exp(-Math.max(0, ev.timeStamp - orb.t) / 60) * (reduced ? 0 : 0.22); orb.ga += clamp(orb.va, -14, 14) * run; orb.gb = clamp(orb.gb + clamp(orb.vb, -14, 14) * run, -UP, UP); tapped = 0; }
-      else if (ev.timeStamp - tapped < 380) { tapped = 0; spin(false); } else tapped = ev.timeStamp;
+      if (D.moved) { const run = Math.exp(-Math.max(0, ev.timeStamp - orb.t) / 60) * (reduced ? 0 : 0.22); orb.ga += clamp(orb.va, -14, 14) * run; orb.gb = clamp(orb.gb + clamp(orb.vb, -14, 14) * run, -UP, UP); }
+      else spin(false);        // a tap: back to the pages
       wake(); return;
     }
     if (D.charm) { key.hold(null); wake(); return; }
@@ -1132,13 +1172,16 @@ export function openBook(opts) {
       else if (D.fwd) forward(); else backward();
       return;
     }
-    // how it was moving when let go decides where it lands, then how far it got
-    const L = leaves[D.i], v = (L.th[1] + L.te[1]) / 2, on = Math.abs(v) > 1.4 ? v > 0 : L.te[0] > PI / 2;
+    const way = D.sx - ev.clientX;
+    if (D.swipe) { if (Math.abs(way) > 36) { if (way > 0) next(); else prev(); } return; }
+    // how it was moving when let go decides where it lands, then how far it was drawn or got
+    const L = leaves[D.i], v = (L.th[1] + L.te[1]) / 2, far = Math.abs(way) > view.w * 0.14 && (way > 0) === D.fwd;
+    const on = Math.abs(v) > 1.4 ? v > 0 : far ? D.fwd : L.te[0] > PI / 2;
     go(D.i, on ? PI : 0); L.pull = lerp(L.ph[0], L.goal, 0.5);
     if (on && D.fwd) setTurned(D.i + 1, 1); else if (!on && !D.fwd) setTurned(D.i, -1);
   }
   canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointercancel', release); canvas.addEventListener('lostpointercapture', release);
   canvas.addEventListener('pointerleave', () => { over = null; if (!dragging) { tilt.gx = tilt.gz = 0; wake(); } });
 
   function onKey(ev) {
@@ -1153,8 +1196,7 @@ export function openBook(opts) {
   function pop() { stepped = false; close(); }
   window.addEventListener('popstate', pop);
   box.querySelector('.book-x').addEventListener('click', () => close());
-  // the button starts it with a slow quarter turn, so it is plain what it does
-  spinB.addEventListener('click', () => { if (!ready) return; if (orb.on) spin(false); else { spin(true); orb.back = true; orb.ga = -0.62; orb.gb = 0.3; wake(); } });
+  spinB.addEventListener('click', () => { if (ready) spin(true); }); turnB.addEventListener('click', () => { if (ready) spin(false); });
   const ro = new ResizeObserver(resize); ro.observe(stage);
 
   let closed = false;
