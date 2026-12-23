@@ -332,7 +332,7 @@ export function openBook(opts) {
         // the loose card under it sticks out past the page, unless a tab is there
         const sy = cy + hh * 0.5 - (it._cap ? 0.3 : 0.22), far = sy - 0.27 > tabTop(posts.length - 1) + TH ? 1 : W - 0.27;
         scrap(out, clamp(mx / px + out1 * (w / px * 0.5 - 0.12), W - far, far), sy, 0.46, 0.5, -rot * 3 - out1 * 0.05);
-        place(ctx, out, it, mx - out1 * pw * 0.015, top + room / 2, w, rot, 1, { kind: 'foil', u: -out1 * 0.34, v: -0.485, rot: -out1 * 0.32 });
+        place(ctx, out, it, mx - out1 * pw * 0.015, top + room / 2, w, rot, 1, { kind: 'foil', u: (it.tape === 'low' ? 1 : -1) * out1 * 0.34, v: it.tape === 'low' ? 0.485 : -0.485, rot: -out1 * 0.32 });
       } else if (items.length === 2) {
         const [a, b] = items;
         if (a._r < 1.1 && b._r < 1.1) {

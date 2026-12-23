@@ -6,7 +6,7 @@
 @font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/plex-mono/IBMPlexMono-Medium.woff2") format("woff2"); }
 @font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/bricolage/BricolageGrotesque-Bold.woff2") format("woff2"); }   /* the cover of the book on outside.html */
 @font-face { font-family: "Book Title"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/book-title/PlaypenSans-SemiBold-latin.woff2") format("woff2"); unicode-range: U+0000-2FFF; }   /* titles on its pages */
-@font-face { font-family: "Book Title"; font-style: normal; font-weight: 600; font-display: swap; size-adjust: 98%; src: url("fonts/book-title/GothicA1-Bold-ko.woff2") format("woff2"); unicode-range: U+3000-D7FF; }
+@font-face { font-family: "Book Title"; font-style: normal; font-weight: 600; font-display: swap; size-adjust: 98%; src: url("fonts/book-title/GothicA1-ExtraBold-ko.woff2") format("woff2"); unicode-range: U+3000-D7FF; }
 
 /* ───────── Tokens (light) ───────── */
 :root {
