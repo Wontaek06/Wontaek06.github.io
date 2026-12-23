@@ -23,7 +23,7 @@ const PAGE = { cards: ['#e9eaec', '#e9e5de'], grid: '96,122,158', ink: '30,31,34
 // the title on the cover
 const COVER = { family: '"Bricolage Grotesque"', weight: 700, size: 0.09, track: -0.02 };
 // the title at the head of each note, and the owner's name
-const TITLE = { family: '"Book Title"', weight: 600, size: 0.09, track: -0.025 };
+const TITLE = { family: '"Book Title"', weight: 600, size: 0.086, track: -0.03 };
 const TABS = ['#4c6877', '#c7c2b2', '#cfdcdc', '#839191', '#e7e5cd'];
 const onTab = (c) => (parseInt(c.slice(1, 3), 16) < 110 ? '#f4f5f3' : '#1e1f22');      // the number on it
 const PI = Math.PI;
