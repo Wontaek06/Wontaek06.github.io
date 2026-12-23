@@ -111,10 +111,7 @@ export function openBook(opts) {
   const root = document.documentElement;
   const dark = (root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
   const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-  const px = small ? 840 : 1080;        // texture pixels per page width
-  // On a screen held upright a spread would be small, so there the book is bound with one page to a sheet: it lies still and
-  // every page comes up in the same place. Turning the screen binds it again the other way.
-  const onePage = () => window.innerWidth / window.innerHeight < 0.85, single = onePage();
+  const px = small ? 720 : 1080;        // texture pixels per page width
 
   // ───────── the overlay ─────────
   const box = document.createElement('div');
@@ -142,6 +139,8 @@ export function openBook(opts) {
   stage.appendChild(renderer.domElement);
   const canvas = renderer.domElement;
   canvas.style.touchAction = 'none';
+  // a device short of memory may take the drawing away: then back to the page, rather than a dead picture
+  canvas.addEventListener('webglcontextlost', () => close());
 
   const scene = new T.Scene();
   const env = studio(renderer, dark);
@@ -206,13 +205,8 @@ export function openBook(opts) {
   });
   const coverStickers = (opts.stickers || []).filter(Boolean).slice(0, 4).map(sticker);
   if (!sides.length) sides.push({ kind: 'pics', post: null, k: 0, items: [] }, { kind: 'pics', post: null, k: 0, items: [] });
-  sides.forEach((sd, i) => { sd.n = i + 1; });       // its place in reading order, whichever way the book is bound
-  if (single) {
-    const fronts = [{ kind: 'inside', n: 0, k: 0, items: [] }].concat(sides.filter((sd) => sd.kind === 'open' || sd.items.length || !sd.post));
-    sides.splice(0, sides.length, ...fronts.flatMap((sd) => [sd, { kind: 'back', n: sd.n, post: null, k: sd.k, items: [] }]));
-  }
   const nSheets = Math.ceil(sides.length / 2);
-  const EPS = clamp((single ? 0.1 : 0.075) / nSheets, 0.003, 0.014);     // from one sheet to the next in a stack: room for the prints on it
+  const EPS = clamp(0.075 / nSheets, 0.003, 0.014);     // from one sheet to the next in a stack: room for the prints on it
 
   // ───────── drawing a page: the card, the words, and the shade under whatever is stuck on it ─────────
   function wrap(ctx, text, x, y, w, lh) {
@@ -535,12 +529,12 @@ export function openBook(opts) {
     return tex(c);
   }
   // a loose card, torn along the foot
-  function scrapTexture(o, seed, hue) {
+  function scrapTexture(o, seed) {
     const w = Math.round(px * o.w), h = Math.round(px * o.h), [c, x] = sheet2d(w, h), R = rnd(seed + 77);
     x.beginPath(); x.moveTo(0, 0); x.lineTo(w, 0); x.lineTo(w, h - 14); let y = h - 10;
     for (let a = w; a > 0; a -= 5) { y = clamp(y + (R() - 0.5) * 6, h - 20, h - 2); x.lineTo(a, y); }
     x.closePath(); x.clip();
-    x.fillStyle = PAGE.scraps[hue % PAGE.scraps.length]; x.fillRect(0, 0, w, h);
+    x.fillStyle = PAGE.scraps[seed % PAGE.scraps.length]; x.fillRect(0, 0, w, h);
     x.globalCompositeOperation = 'soft-light'; x.fillStyle = x.createPattern(paperGrain, 'repeat'); x.fillRect(0, 0, w, h);
     if (o.list) { x.globalCompositeOperation = 'source-over'; contents(x, w, h); }
     return tex(c);
@@ -595,7 +589,7 @@ export function openBook(opts) {
       }
       if (o.kind !== 'wire') shadeUnder(L, o, side, o.kind === 'foil' ? 0.45 : 1);
       if (o.kind === 'print') stick(L, printGeometry(o.w, o.h, seed, o.layer), new T.MeshStandardMaterial({ map: printTexture(o, L.i, side), roughness: 0.36, metalness: 0, envMapIntensity: 0.6, side: T.DoubleSide }), side, o.cx, o.cz, o.rot, true);
-      else if (o.kind === 'scrap') stick(L, flat(o.w, o.h, 18, 16, LAYER * 0.6), new T.MeshStandardMaterial({ map: scrapTexture(o, seed, single ? L.i : seed), roughness: 0.9, metalness: 0, alphaTest: 0.5, side: T.DoubleSide }), side, o.cx, o.cz, o.rot, true);
+      else if (o.kind === 'scrap') stick(L, flat(o.w, o.h, 18, 16, LAYER * 0.6), new T.MeshStandardMaterial({ map: scrapTexture(o, seed), roughness: 0.9, metalness: 0, alphaTest: 0.5, side: T.DoubleSide }), side, o.cx, o.cz, o.rot, true);
       else if (o.kind === 'foil') stick(L, flat(o.w, o.h, 8, 4, LAYER * (0.7 + o.layer)), new T.MeshStandardMaterial({ map: foilTexture(seed), roughness: 0.4, metalness: 0.3, alphaTest: 0.5, side: T.DoubleSide }), side, o.cx, o.cz, o.rot);
       else if (o.kind === 'label') stick(L, printGeometry(o.w, o.h, seed, o.layer), new T.MeshStandardMaterial({ map: labelTexture(o), roughness: 0.8, metalness: 0, side: T.DoubleSide }), side, o.cx, o.cz, o.rot);
       else stick(L, wireGeometry(), steel, side, o.cx, o.cz, o.rot);
@@ -952,9 +946,8 @@ export function openBook(opts) {
   // ───────── camera ─────────
   let view = { w: 1, h: 1 };
   const padT = () => (view.h < 520 ? 52 : 84), PAD_B = 62;     // the title and the hint above
-    const cam = { x: [0, 0], z: [0, 0], d: [0, 0], set: false };
-  // On the closed book the camera looks at the cover, on the open one at the whole spread, or, bound one page to a sheet, at
-  // the right-hand page, which is just where the cover was.
+  const cam = { x: [0, 0], z: [0, 0], d: [0, 0], set: false };
+  // On the closed book the camera looks at the cover, on the open one at the whole spread, on every screen alike.
   // Looked at from any side: orb.a is how far round (about the length of the page), orb.b how far up or down. The light goes
   // round with the reader, as if the book were turned in the hand, and the table is left out while it is off its face.
   const orb = { on: false, a: [0, 0], b: [0, 0], ga: 0, gb: 0, back: true, far: [0, 0] };
@@ -987,11 +980,11 @@ export function openBook(opts) {
     camera.fov = lerp(13, 24, orb.far[0]);        // closer, so what stands up comes forward
     const vh = 2 * Math.tan(13 * PI / 360), aspect = view.w / view.h, use = (view.h - padT() - PAD_B) / view.h;
     const deep = (CH + 0.2) * Math.sin(EL) + 0.05, e = smooth(cover.th[0] / PI);
-    const dist = (span) => Math.max(span / (vh * aspect * (aspect < 0.85 ? 0.955 : 0.9)), deep / (vh * use * 0.965));
+    const dist = (span) => Math.max(span / (vh * aspect * (aspect < 0.85 ? 0.975 : 0.9)), deep / (vh * use * 0.965));
     // from the spine to the tabs at the far edge
     const l = 0.075, r = GUT + SW + 0.02, one = dist(l + r + 0.03), mid = (r - l) / 2;
-    const c = { x: single ? mid : CW / 2 + 0.012, d: one };
-    const o = single && !orb.on ? { x: mid, d: one } : { x: 0, d: dist((2 * r + 0.06) * (orb.on && aspect < 0.85 ? 0.88 : 1)) };
+    const c = { x: aspect < 0.85 ? mid : CW / 2 + 0.012, d: one };
+    const o = { x: 0, d: dist((2 * r + 0.06) * (orb.on && aspect < 0.85 ? 0.88 : 1)) };
     return { x: lerp(c.x, o.x, e), z: 0.012, d: lerp(c.d, o.d, e) };
   }
   function stepCam(dt) {
@@ -1019,16 +1012,6 @@ export function openBook(opts) {
     camera.aspect = view.w / view.h;
     camera.setViewOffset(view.w, view.h, 0, -(padT() - PAD_B) / 2, view.w, view.h);
     cam.set = false; wake();
-    clearTimeout(turnedScreen);
-    if (ready && onePage() !== single) turnedScreen = setTimeout(rebind, 260);
-  }
-  // the screen was turned: bind the book the other way and open it at the page that was being read
-  let turnedScreen = 0;
-  function rebind() {
-    if (closed || onePage() === single) return;
-    const i = (turned - 1) * 2 - (single ? 0 : 1), at = turned === 0 ? -1 : i < 0 ? 0 : (sides[i] || sides[sides.length - 1]).n;      // of a spread, the left-hand page
-    close(true);
-    openBook(Object.assign({}, opts, { again: { at, stepped, handle } }));
   }
 
   // ───────── the clock: runs only while something moves ─────────
@@ -1066,17 +1049,15 @@ export function openBook(opts) {
 
   // ───────── turning ─────────
   function say() { hint.textContent = ui(orb.on ? 'book_free' : turned === 0 ? 'book_open' : 'book_turn'); }
-  // one page to a sheet, the last one stays: there is nothing to read behind it
-  const end = () => leaves.length - (single ? 1 : 0);
   function setTurned(n) {
-    turned = clamp(n, 0, end());
+    turned = clamp(n, 0, leaves.length);
     say(); wake();
   }
-  function forward() { if (orb.on) { if (turned < leaves.length - 1) { orb.was = ++turned; fan(true); } return; } if (turned < end()) { go(turned, PI); setTurned(turned + 1); } }
+  function forward() { if (orb.on) { if (turned < leaves.length - 1) { orb.was = ++turned; fan(true); } return; } if (turned < leaves.length) { go(turned, PI); setTurned(turned + 1); } }
   function backward() { if (orb.on) { if (turned > 2) { orb.was = --turned; fan(true); } return; } if (turned > 0) { go(turned - 1, 0); setTurned(turned - 1); } }
   // a tab: turn every leaf between here and there, one shortly after another
   function jump(to) {
-    to = clamp(to, 0, end());
+    to = clamp(to, 0, leaves.length);
     if (to > turned) for (let i = turned, d = 0; i < to; i++, d += 0.11) go(i, PI, d);
     else for (let i = turned - 1, d = 0; i >= to; i--, d += 0.11) go(i, 0, d);
     setTurned(to);
@@ -1117,6 +1098,7 @@ export function openBook(opts) {
     D.y = y * 0.9;
     return (lo + hi) / 2;
   }
+  function drawn(D, ev) { const t = smooth(Math.abs(Math.min(0, (ev.clientX - D.sx) * (D.fwd ? 1 : -1))) / (Math.min(view.w, view.h) * 0.8)); return D.fwd ? PI * t : PI * (1 - t); }
   let dragging = null, over = null;
   const KEYY = closedY + CT + 0.02;        // the height at which the keyring lies on the closed cover
   canvas.addEventListener('pointerdown', (ev) => {
@@ -1126,14 +1108,12 @@ export function openBook(opts) {
     const shut = cover.th[0] < 0.2, k = at(ev, KEYY), charm = shut && key.find(k, ev.pointerType === 'mouse' ? 0.07 : 0.095);
     if (charm) { dragging = Object.assign(base, { charm }); key.hold({ p: charm, x: k.x, z: k.z }); }
     else {
-      if (Math.abs(p.z) > CH / 2 + 0.06 || Math.abs(p.x) > GUT + SW + 0.05) return;
-      const tab = tabAt(p);
+      // a page can be swiped over from anywhere on the screen; a tap counts only on the book itself
+      const out = Math.abs(p.z) > CH / 2 + 0.06 || Math.abs(p.x) > GUT + SW + 0.05, tab = out ? -1 : tabAt(p);
       if (tab >= 0) dragging = Object.assign(base, { tab });
       else {
         const fwd = p.x >= 0 || turned === 0;
-        if (!(single && turned) && (fwd ? turned >= end() : turned === 0)) return;
-        const i = fwd ? turned : turned - 1;
-        dragging = Object.assign(base, { i, fwd, s: clamp(Math.abs(p.x) - (i ? GUT : 0), 0.36, i ? W : CW), y: 0, gz: clamp(p.z, -H / 2, H / 2) });
+        dragging = Object.assign(base, { fwd, out, x: Math.abs(p.x), gz: clamp(p.z, -H / 2, H / 2) });
       }
     }
     grab(ev);
@@ -1163,14 +1143,17 @@ export function openBook(opts) {
     if (D.charm) { const k = at(ev, KEYY); key.hold({ p: D.charm, x: k.x, z: k.z }); D.moved = true; wake(); return; }
     if (!D.moved && Math.hypot(ev.clientX - D.sx, ev.clientY - D.sy) < 6) return;
     if (D.orbit) { D.moved = true; orbit(ev); wake(); return; }
-    // one page to a sheet: the way the finger sets off says which leaf it takes. The one before lies out of sight on the
-    // left, so it is drawn in by how far the finger has gone
-    if (!D.moved && single && turned && D.tab == null) {
-      D.fwd = ev.clientX < D.sx; D.i = D.fwd ? turned : turned - 1; D.none = D.fwd && turned >= end(); D.draw = !D.fwd;
+    if (D.tab != null) { D.moved = true; return; }
+    if (!D.moved) {
+      // the way the finger sets off says which leaf it takes. One that lies on the other side is not under the finger, so it
+      // is drawn over by how far the finger has gone
+      const on = ev.clientX < D.sx;
+      D.draw = D.out || on !== D.fwd; D.fwd = on; D.i = on ? turned : turned - 1; D.y = 0;
+      D.none = !leaves[D.i]; D.s = clamp(D.x - (D.i ? GUT : 0), 0.36, D.i ? W : CW);
     }
     D.moved = true;
-    if (D.tab != null || D.none) return;
-    const L = leaves[D.i]; L.still = false; L.wait = 0; L.landed = false; L.drag = D.draw ? PI * (1 - smooth((ev.clientX - D.sx) / (view.w * 0.8))) : angleFor(D, ev);
+    if (D.none) return;
+    const L = leaves[D.i]; L.still = false; L.wait = 0; L.landed = false; L.drag = D.draw ? drawn(D, ev) : angleFor(D, ev);
     if (D.i) L.gz += (D.gz - L.gz) * 0.3;
     wake();
   });
@@ -1186,8 +1169,7 @@ export function openBook(opts) {
     if (D.charm) { key.hold(null); wake(); return; }
     if (D.tab != null) { if (!D.moved) jump(D.tab); return; }
     if (!D.moved) {
-      if (single && turned) { const r = canvas.getBoundingClientRect(); if (ev.clientX - r.left > r.width / 2) forward(); else backward(); }
-      else if (D.fwd) forward(); else backward();
+      if (D.out) return; if (D.fwd) forward(); else backward();
       return;
     }
     const way = D.sx - ev.clientX;
@@ -1210,7 +1192,7 @@ export function openBook(opts) {
   document.addEventListener('keydown', onKey);
   // the Back button closes the book, as it closes a picture opened large
   let stepped = false;
-  if (opts.again) stepped = opts.again.stepped; else try { history.pushState({ book: 1 }, ''); stepped = true; } catch (e) {}
+  try { history.pushState({ book: 1 }, ''); stepped = true; } catch (e) {}
   function pop() { stepped = false; close(); }
   window.addEventListener('popstate', pop);
   box.querySelector('.book-x').addEventListener('click', () => close());
@@ -1218,19 +1200,17 @@ export function openBook(opts) {
   const ro = new ResizeObserver(resize); ro.observe(stage);
 
   let closed = false;
-  const handle = opts.again ? opts.again.handle : {};
-  function close(again) {
-    if (closed) return; closed = true; clearTimeout(turnedScreen);
+  function close() {
+    if (closed) return; closed = true;
     document.removeEventListener('keydown', onKey); ro.disconnect();
     window.removeEventListener('popstate', pop);
-    if (stepped && again !== true) { stepped = false; try { history.back(); } catch (e) {} }
+    if (stepped) { stepped = false; try { history.back(); } catch (e) {} }
     box.classList.add('out');
     setTimeout(() => {
       ready = false; cancelAnimationFrame(raf);
       clips.forEach((c) => { if (c.el) { c.el.pause(); c.el.removeAttribute('src'); c.el.load(); } });
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach((x) => { ['map', 'bumpMap', 'roughnessMap', 'emissiveMap'].forEach((k) => { if (x[k]) x[k].dispose(); }); x.dispose(); }); });
       env.dispose(); renderer.dispose(); renderer.forceContextLoss(); box.remove();
-      if (again === true) return;
       root.style.overflow = ''; root.style.paddingRight = '';
       if (onClose) onClose();
     }, reduced ? 0 : 280);
@@ -1253,7 +1233,7 @@ export function openBook(opts) {
     let num = 2;
     // the card inside the cover, drawn like the back of a sheet and fixed to the board
     {
-      const d = drawSide({ kind: single ? 'back' : 'inside', k: 0, items: [] }, false, 1, null), geo = sheetGeometry(), was = new Set(book.children);
+      const d = drawSide({ kind: 'inside', k: 0 }, false, 1, null), geo = sheetGeometry(), was = new Set(book.children);
       const L = { i: nSheets, th: [0, 0], te: [0, 0], gz: 0, jx: 0, jz: 0, on: [], geo };
       const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: tex(flip(d.cv)), bumpMap: paperBump, bumpScale: 0.5, roughness: 0.88, metalness: 0, side: T.BackSide, alphaTest: 0.5, alphaToCoverage: true })); m.receiveShadow = true; book.add(m);
       stickAll(Object.assign(L, { i: 0 }), d.out, -1); L.i = nSheets; shape(L);
@@ -1275,14 +1255,15 @@ export function openBook(opts) {
     ready = true;
     resize();
     // send every picture to the graphics card now, so the first turn of a page does not stutter
-    scene.traverse((o) => { const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach((x) => { if (x.map && renderer.initTexture) renderer.initTexture(x.map); }); });
-    if (opts.again) {
-      let to = 0; sides.forEach((sd, i) => { if (sd.n <= opts.again.at && (sd.n || i % 2 === 0)) to = single ? (i >> 1) + 1 : ((i + 1) >> 1) + 1; });
-      if (opts.again.at === 0) to = 1;
-      if (to) jump(to);
-    } else if (!reduced) { hello = 0; tilt.x[0] = 0.06; tilt.z[0] = -0.035; key.knock(0.75); }
+    const drawn = new Set(), keep = new Set(clips.map((c) => c.t.image));
+    scene.traverse((o) => { const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach((x) => {
+      if (x.map) { renderer.initTexture(x.map); if (x.map.image instanceof HTMLCanvasElement) drawn.add(x.map.image); }
+      [x.bumpMap, x.roughnessMap, x.emissiveMap].forEach((t) => { if (t) keep.add(t.image); });
+    }); });
+    // the card keeps its own copy, so the ones drawn here can go (all but those a clip goes on drawing in): a phone has little to spare
+    drawn.forEach((c) => { if (!keep.has(c)) c.width = c.height = 0; });
+    if (!reduced) { hello = 0; tilt.x[0] = 0.06; tilt.z[0] = -0.035; key.knock(0.75); }
     box.classList.add('on');
   });
-  handle.close = close;
-  return handle;
+  return { close };
 }
