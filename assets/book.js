@@ -23,7 +23,7 @@ const PAGE = { cards: ['#e9eaec', '#e9e5de'], grid: '96,122,158', ink: '30,31,34
 // the title on the cover
 const COVER = { family: '"Bricolage Grotesque"', weight: 700, size: 0.09, track: -0.02 };
 // the title at the head of each note, and the owner's name
-const TITLE = { family: '"Gowun Batang"', weight: 700, size: 0.09, track: -0.02 };
+const TITLE = { family: 'Hahmlet', weight: 600, size: 0.086, track: -0.03 };
 const TABS = ['#4c6877', '#c7c2b2', '#cfdcdc', '#839191', '#e7e5cd'];
 const onTab = (c) => (parseInt(c.slice(1, 3), 16) < 110 ? '#f4f5f3' : '#1e1f22');      // the number on it
 const PI = Math.PI;
@@ -238,7 +238,9 @@ export function openBook(opts) {
   // and those that belong to a picture: for the first picture of a page, then for the second
   const BESIDE = {
     pics2: { r: [[[0.8, 0.2, 0.22], [0.86, 0.41, 0.17]], [[0.27, 0.84, 0.24], [0.16, 0.66, 0.17]]], l: [[[0.73, 0.2, 0.22], [0.8, 0.41, 0.17]], [[0.2, 0.84, 0.24], [0.13, 0.66, 0.17]]] },
-    one: { r: [[[0.2, 0.86, 0.32], [0.87, 0.2, 0.27]]], l: [[[0.79, 0.85, 0.36], [0.13, 0.2, 0.34]]] }
+    one: { r: [[[0.2, 0.86, 0.32], [0.87, 0.2, 0.27]]], l: [[[0.79, 0.85, 0.36], [0.13, 0.2, 0.34]]] },
+    // under a picture wider than it is tall there is more room
+    wide: { r: [[[0.8, 0.825, 0.4], [0.26, 0.9, 0.26]]], l: [[[0.2, 0.825, 0.4], [0.74, 0.9, 0.26]]] }
   };
   function putStickers(out, list, spots, seed) {
     const R = rnd(seed * 13 + 5);
@@ -347,7 +349,7 @@ export function openBook(opts) {
           place(ctx, out, b, pw * (right ? 0.96 : 0.9) - w2 / 2, top + half * 1.5, w2, 0.02, 2, { kind: 'wire', u: 0.32, v: -0.46, rot: 0.05 });
         }
       }
-      if (sd.beside) sd.beside.forEach((l, i) => putStickers(out, l, BESIDE[items.length === 2 ? 'pics2' : 'one'][right ? 'r' : 'l'][i], num + i));
+      if (sd.beside) sd.beside.forEach((l, i) => putStickers(out, l, BESIDE[items.length === 2 ? 'pics2' : items[0] && items[0]._r > 1 ? 'wide' : 'one'][right ? 'r' : 'l'][i], num + i));
       if (sd.stickers) putStickers(out, sd.stickers, SPOTS[items.length === 2 ? 'pics2' : 'one'][right ? 'r' : 'l'], num);
       ctx.restore();
     }
