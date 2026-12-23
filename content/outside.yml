@@ -14,6 +14,10 @@
 #       - src: images/outside/파일이름.jpg
 #       - video: videos/outside/파일이름.mp4     (몇 초짜리, 소리 없이 반복 재생)
 #
+# 책으로 볼 때 붙일 스티커: 글에 `stickers: [images/stickers/파일이름.png]`를 적으면 그 글의 쪽에, 맨 위 `posts:` 앞에 같은 줄을 적으면 표지 안쪽에 붙습니다.
+# 사진이나 영상 한 장 아래에 적으면 바로 그 사진 옆에 붙습니다(최대 2개).
+# 배경이 투명한 PNG를 쓰고, 흰 테두리와 그림자는 저절로 생깁니다.
+#
 # 메인 페이지 띠에는 `strip: true`를 적은 사진이나 영상이 최대 3개 나오고(영상은 소리 없이 반복), 누르면 그 글로 갑니다. 하나도 없으면 제목과 '더 보기'만 보입니다. 띠에서 사진의 일부만 보이게 하려면 `thumb:`에 잘라 둔 사진을 적습니다.
 # ─────────────────────────────────────────────────────────────
 
@@ -42,8 +46,6 @@ posts:
         strip: true
       - src: images/outside/2026-08-street.jpg
         strip: true
-      - video: videos/outside/2026-08-clip-3.mp4
-        poster: images/outside/2026-08-clip-3-poster.jpg
       - src: images/outside/2026-08-meta.jpg
         strip: true
       - src: images/outside/2026-08-dinner.jpg

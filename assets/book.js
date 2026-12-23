@@ -20,7 +20,9 @@ const HOOK = { x: 0.132, z: -0.35 };   // the ring through the cover that carrie
 // the pages: left and right cards in turn, the first with faint squares, so the pictures bring the colour; scraps are the
 // colours of the loose cards under them. ink is the colour of the words, as r,g,b
 const PAGE = { cards: ['#e9eaec', '#e9e5de'], grid: '96,122,158', ink: '30,31,34', scraps: ['#d6cbb6', '#b7c3cf'] };
-// the title on the cover and at the head of each note
+// the title on the cover
+const COVER = { family: '"Bricolage Grotesque"', weight: 700, size: 0.09, track: -0.02 };
+// the title at the head of each note, and the owner's name
 const TITLE = { family: '"Pretendard Variable", Pretendard', weight: 800, size: 0.098, track: -0.025 };
 const TABS = ['#93d321', '#f29bc0', '#7cc0ee', '#e8382f', '#b795e8'];
 const PI = Math.PI;
@@ -50,6 +52,7 @@ function sheet2d(w, h) { const c = document.createElement('canvas'); c.width = M
 const font = (w, s) => w + ' ' + Math.round(s) + 'px "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", sans-serif';
 
 const titleFont = (s) => TITLE.weight + ' ' + Math.round(s) + 'px ' + TITLE.family + ', "Apple SD Gothic Neo", sans-serif';
+const coverFont = (s) => COVER.weight + ' ' + Math.round(s) + 'px ' + COVER.family + ', "Pretendard Variable", Pretendard, sans-serif';
 const track = (c, v) => { if ('letterSpacing' in c) c.letterSpacing = v.toFixed(2) + 'px'; };
 
 // a critically damped spring, stepped exactly: s = [value, speed]
@@ -114,10 +117,11 @@ export function openBook(opts) {
   box.className = 'book' + (dark ? ' dark' : '');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', ui('book'));
   box.innerHTML = '<div class="book-top"><p class="book-hint"></p></div><div class="book-stage"></div>' +
+    '<button type="button" class="book-spin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12c0-2.2 3.6-4 8-4s8 1.8 8 4-3.6 4-8 4c-1 0-2-.1-2.900-.25"/><path d="M11.500 12.800 8.600 15.700l2.900 2.900"/></svg><span></span></button>' +
     '<button type="button" class="book-x" aria-label="' + ui('close') + '">×</button>';
   document.body.appendChild(box);
-  const stage = box.querySelector('.book-stage'), hint = box.querySelector('.book-hint');
-  hint.textContent = ui('book_open');
+  const stage = box.querySelector('.book-stage'), hint = box.querySelector('.book-hint'), spinB = box.querySelector('.book-spin');
+  hint.textContent = ui('book_open'); spinB.lastChild.textContent = ui('book_spin');
   const bar = window.innerWidth - root.clientWidth;
   root.style.overflow = 'hidden'; if (bar > 0) root.style.paddingRight = bar + 'px';
 
@@ -136,7 +140,7 @@ export function openBook(opts) {
   const scene = new T.Scene();
   const env = studio(renderer, dark);
   scene.environment = env.texture;
-  scene.environmentIntensity = dark ? 0.8 : 0.9;
+  const ENV = dark ? 0.8 : 0.9; scene.environmentIntensity = ENV;
   const camera = new T.PerspectiveCamera(13, 1, 1, 60);
   const EL = 86 * PI / 180;               // almost straight above, a little from the reader's side
   const sun = new T.DirectionalLight(0xffffff, 1.95);
@@ -147,7 +151,8 @@ export function openBook(opts) {
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.009; sun.shadow.radius = dark ? 7 : 3.5;
   scene.add(sun);
   const TABLE = -CT - 0.05;               // the table lies a little below the book
-  const ground = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: dark ? 0.55 : 0.2 }));
+  const GROUND = dark ? 0.55 : 0.2;
+  const ground = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: GROUND }));
   ground.rotation.x = -PI / 2; ground.position.y = TABLE; ground.receiveShadow = true;
   scene.add(ground);
   const book = new T.Group(); scene.add(book);
@@ -182,6 +187,18 @@ export function openBook(opts) {
     sides.push({ kind: 'open', post: x, k, items: first ? [first] : [] });
     groups.forEach((g) => sides.push({ kind: 'pics', post: x, k, items: g }));
   });
+  // stickers: each note's own go onto its pages in turn, at most two to a page; those of the whole book inside the cover
+  const stickers = [];
+  const sticker = (x) => { const o = { src: x && x.src ? x.src : x, size: (x && +x.size) || 1 }; stickers.push(o); return o; };
+  posts.forEach((x, k) => {
+    const mine = sides.filter((sd) => sd.k === k), list = Array.isArray(x.stickers) ? x.stickers.filter(Boolean).slice(0, mine.length * 2) : [];
+    // a picture's own stickers lie beside that picture
+    mine.forEach((sd) => { sd.stickers = []; sd.beside = sd.items.map((it) => [].concat(it.stickers || []).filter(Boolean).slice(0, 2).map(sticker)); });
+    // pages with the most free room first
+    const order = mine.slice().sort((a, b) => b.items.length - a.items.length);
+    list.forEach((y, i) => order[i % order.length].stickers.push(sticker(y)));
+  });
+  const coverStickers = (opts.stickers || []).filter(Boolean).slice(0, 4).map(sticker);
   if (!sides.length) sides.push({ kind: 'pics', post: null, k: 0, items: [] }, { kind: 'pics', post: null, k: 0, items: [] });
   const nSheets = Math.ceil(sides.length / 2);
   const EPS = clamp(0.075 / nSheets, 0.003, 0.014);     // from one sheet to the next in a stack: room for the prints on it
@@ -209,14 +226,44 @@ export function openBook(opts) {
       ctx.fillText(it._cap, cx, cy + h / 2 + px * 0.034); ctx.restore();
     }
   }
+  // where stickers go: [x, y, size] in parts of the page, on the ground the pictures leave free
+  const SPOTS = {
+    pics2: { r: [[0.3, 0.83, 0.3], [0.8, 0.2, 0.22]], l: [[0.23, 0.83, 0.3], [0.73, 0.2, 0.22]] },
+    one: { r: [[0.17, 0.9, 0.2], [0.89, 0.47, 0.18]], l: [[0.82, 0.9, 0.2], [0.13, 0.12, 0.18]] },
+    inside: { l: [[0.72, 0.25, 0.26], [0.27, 0.85, 0.28], [0.3, 0.16, 0.22], [0.74, 0.88, 0.22]] }
+  };
+  // and those that belong to a picture: for the first picture of a page, then for the second
+  const BESIDE = {
+    pics2: { r: [[[0.8, 0.2, 0.22], [0.86, 0.41, 0.17]], [[0.27, 0.84, 0.24], [0.16, 0.66, 0.17]]], l: [[[0.73, 0.2, 0.22], [0.8, 0.41, 0.17]], [[0.2, 0.84, 0.24], [0.13, 0.66, 0.17]]] },
+    one: { r: [[[0.2, 0.86, 0.32], [0.87, 0.2, 0.27]]], l: [[[0.8, 0.86, 0.32], [0.14, 0.2, 0.27]]] }
+  };
+  function putStickers(out, list, spots, seed) {
+    const R = rnd(seed * 13 + 5);
+    (list || []).forEach((t, i) => {
+      if (!t._img || !spots[i]) return;
+      const [x, y, z] = spots[i], q = t._img.naturalWidth / t._img.naturalHeight, d = z * t.size, w = q > 1 ? d : d * q;
+      out.push({ kind: 'sticker', t, layer: 2.4, cx: x, cz: y * H - H / 2, w, h: w / q, rot: (R() - 0.5) * 0.36 });
+    });
+  }
+  // cut out with a white edge, and the shade of that same outline
+  function stickerTextures(o) {
+    const b = px * 0.0095, m = Math.ceil(b * 3), w = Math.round(o.w * px * 1.5), h = Math.round(o.h * px * 1.5), W2 = w + 2 * m, H2 = h + 2 * m;
+    const [a, x] = sheet2d(W2, H2), e = b * 1.5; x.imageSmoothingQuality = 'high'; x.drawImage(o.t._img, m, m, w, h);
+    const [sil, y] = sheet2d(W2, H2); y.drawImage(a, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#fbfbfa'; y.fillRect(0, 0, W2, H2);
+    const [c, z] = sheet2d(W2, H2); for (let i = 0; i < 40; i++) z.drawImage(sil, Math.cos(i / 40 * 2 * PI) * e, Math.sin(i / 40 * 2 * PI) * e);
+    const [d, v] = sheet2d(W2, H2); v.filter = 'blur(' + e * 0.45 + 'px) brightness(0)'; v.globalAlpha = 0.6; v.drawImage(c, e * 0.25, e * 0.4);
+    z.drawImage(a, 0, 0);
+    return { map: tex(c), shade: tex(d), w: W2 / px / 1.5, h: H2 / px / 1.5 };
+  }
   // inside the cover: a clear sleeve on the first card, and in it a label with the owner's name
   function drawInside(ctx, out, pw, ch) {
     const x = pw * 0.1, y = ch * 0.1, w = pw * 0.76, h = ch * 0.8;
     ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = px * 0.003; ctx.strokeRect(x, y, w, h);
     ctx.strokeStyle = 'rgba(80,90,104,0.2)'; ctx.lineWidth = px * 0.0015; ctx.strokeRect(x - px * 0.003, y - px * 0.003, w + px * 0.006, h + px * 0.006);
-    scrap(out, 0.52, 0.72, 0.5, 0.6, -0.06);
+    out.push({ kind: 'scrap', list: true, layer: 0, cx: 0.52, cz: 0.8 - H / 2, w: 0.56, h: 0.68, rot: -0.03 });
     out.push({ kind: 'label', layer: 1, cx: 0.45, cz: 0.55 - H / 2, w: 0.52, h: 0.34, rot: 0.025 });
     out.push(Object.assign({ kind: 'foil', layer: 1.5, cx: 0.27, cz: 0.4 - H / 2, rot: -0.32 }, HOLD.foil));
+    putStickers(out, coverStickers, SPOTS.inside.l, 1);
   }
   function labelTexture(o) {
     const w = px * o.w, h = px * o.h, [c, x] = sheet2d(w, h);
@@ -296,6 +343,8 @@ export function openBook(opts) {
           place(ctx, out, b, pw * (right ? 0.96 : 0.9) - w2 / 2, top + half * 1.5, w2, 0.02, 2, { kind: 'wire', u: 0.32, v: -0.46, rot: 0.05 });
         }
       }
+      if (sd.beside) sd.beside.forEach((l, i) => putStickers(out, l, BESIDE[items.length === 2 ? 'pics2' : 'one'][right ? 'r' : 'l'][i], num + i));
+      if (sd.stickers) putStickers(out, sd.stickers, SPOTS[items.length === 2 ? 'pics2' : 'one'][right ? 'r' : 'l'], num);
       ctx.restore();
     }
     // the tab: at the outer edge of the first sheet of a note, in that note's colour and number
@@ -479,7 +528,21 @@ export function openBook(opts) {
     x.closePath(); x.clip();
     x.fillStyle = PAGE.scraps[seed % PAGE.scraps.length]; x.fillRect(0, 0, w, h);
     x.globalCompositeOperation = 'soft-light'; x.fillStyle = x.createPattern(paperGrain, 'repeat'); x.fillRect(0, 0, w, h);
+    if (o.list) { x.globalCompositeOperation = 'source-over'; contents(x, w, h); }
     return tex(c);
+  }
+  // the notes in the book, each with the number and colour of its tab, on the part of the card the label leaves free
+  function contents(x, w, h) {
+    const y0 = h * 0.45, y1 = h * 0.93, n = posts.length, row = Math.min(px * 0.098, (y1 - y0) / Math.max(1, n)), m = w * 0.09, chip = Math.min(px * 0.046, row * 0.7);
+    x.textBaseline = 'middle';
+    posts.forEach((t, k) => {
+      const y = y0 + ((y1 - y0) - row * n) * 0.35 + row * (k + 0.5), wide = chip * 1.45;
+      x.beginPath(); x.roundRect(m, y - chip / 2, wide, chip, px * 0.006); x.fillStyle = TABS[k % TABS.length]; x.fill();
+      x.fillStyle = 'rgba(20,20,24,0.82)'; x.textAlign = 'center'; x.font = font(650, chip * 0.62); x.fillText(String(k + 1).padStart(2, '0'), m + wide / 2, y + 1);
+      x.textAlign = 'left'; x.fillStyle = 'rgb(' + PAGE.ink + ')';
+      const tl = opts.tx(t, 'title').trim(), left = m + wide + px * 0.022, room = w - left - m * 0.6; let s = Math.min(px * 0.042, row * 0.6);
+      x.font = font(620, s); s *= Math.min(1, room / Math.max(1, x.measureText(tl).width)); x.font = font(620, s); x.fillText(tl, left, y + 1);
+    });
   }
   // a paper clip: one wire, bent round three times; along b, its closed end up
   function wireGeometry() {
@@ -510,6 +573,12 @@ export function openBook(opts) {
   function stickAll(L, out, side) {
     out.forEach((o, q) => {
       const seed = L.i * 10 + (side > 0 ? 0 : 5) + q;
+      if (o.kind === 'sticker') {
+        const t = stickerTextures(o), n = LAYER * (0.4 + o.layer);
+        const S = stick(L, flat(t.w, t.h, 10, 10, n - LAYER * 0.3), new T.MeshBasicMaterial({ map: t.shade, transparent: true, depthWrite: false, side: T.FrontSide, toneMapped: false }), side, o.cx, o.cz, o.rot); S.quiet = true; S.mesh.receiveShadow = false;
+        stick(L, flat(t.w, t.h, 10, 10, n), new T.MeshStandardMaterial({ map: t.map, roughness: 0.32, metalness: 0, envMapIntensity: 0.6, alphaTest: 0.5, alphaToCoverage: true, side: T.DoubleSide }), side, o.cx, o.cz, o.rot);
+        return;
+      }
       if (o.kind !== 'wire') shadeUnder(L, o, side, o.kind === 'foil' ? 0.45 : 1);
       if (o.kind === 'print') stick(L, printGeometry(o.w, o.h, seed, o.layer), new T.MeshStandardMaterial({ map: printTexture(o, L.i, side), roughness: 0.36, metalness: 0, envMapIntensity: 0.6, side: T.DoubleSide }), side, o.cx, o.cz, o.rot, true);
       else if (o.kind === 'scrap') stick(L, flat(o.w, o.h, 18, 16, LAYER * 0.6), new T.MeshStandardMaterial({ map: scrapTexture(o, seed), roughness: 0.9, metalness: 0, alphaTest: 0.5, side: T.DoubleSide }), side, o.cx, o.cz, o.rot, true);
@@ -572,27 +641,28 @@ export function openBook(opts) {
     np.position.set(pcx, CT, pcz); np.receiveShadow = true; front.add(np);
     [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], i) => screw(front, pcx + a * (PW / 2 - 0.022), CT + PT, pcz + b * (PH / 2 - 0.022), 0.0062, i * 1.1));
     const [ec, e] = sheet2d(k * PW, k * PH); e.textBaseline = 'alphabetic'; e.textAlign = 'center';
-    let big = k * TITLE.size; e.font = titleFont(big); track(e, TITLE.track * big);
-    big *= Math.min(1, (ec.width * 0.84) / e.measureText(title).width); e.font = titleFont(big); track(e, TITLE.track * big);
-    const mt = e.measureText(title), ty = ec.height / 2 + (mt.actualBoundingBoxAscent - mt.actualBoundingBoxDescent) / 2, tx = ec.width / 2 + TITLE.track * big / 2;
+    let big = k * COVER.size; e.font = coverFont(big); track(e, COVER.track * big);
+    big *= Math.min(1, (ec.width * 0.84) / e.measureText(title).width); e.font = coverFont(big); track(e, COVER.track * big);
+    const mt = e.measureText(title), ty = ec.height / 2 + (mt.actualBoundingBoxAscent - mt.actualBoundingBoxDescent) / 2, tx = ec.width / 2 + COVER.track * big / 2;
     e.fillStyle = 'rgba(255,255,255,0.34)'; e.fillText(title, tx + k * 0.0012, ty + k * 0.0026); e.fillStyle = '#0c0d0e'; e.fillText(title, tx, ty);
     const cutText = new T.Mesh(new T.PlaneGeometry(PW, PH), new T.MeshStandardMaterial({ map: tex(ec), transparent: true, depthWrite: false, roughness: 0.9, envMapIntensity: 0.25, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     cutText.rotation.x = -PI / 2; cutText.position.set(pcx, CT + PT + 0.0005, pcz); cutText.receiveShadow = true; front.add(cutText);
-    const plain = new T.MeshStandardMaterial({ color: 0x5c5c5e, metalness: 1, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
-    const back = new T.Mesh(geo, [plain, rim]); back.position.set(boardMid, -CT, 0); back.receiveShadow = back.castShadow = true; book.add(back);
+    // the back board is the same plate turned over; what is put on it stands on its outer face
+    const rear = new T.Group(); rear.rotation.x = PI; book.add(rear);
+    const back = new T.Mesh(geo, [metal, rim]); back.position.set(boardMid, 0, 0); back.receiveShadow = back.castShadow = true; rear.add(back);
     // a dark lining on the inside of both boards
     const lining = new T.MeshStandardMaterial({ color: 0x4b4e52, roughness: 0.8, metalness: 0.2, bumpMap: tile(paperGrain, 7, 9), bumpScale: 0.6 });
     const lg = plate(CW - 0.02, CH - 0.02, 0.02, 0.0016, 0.0005);
     const li = new T.Mesh(lg, lining); li.rotation.x = PI; li.position.set(boardMid + 0.006, 0.0004, 0); li.receiveShadow = true; front.add(li);
     const lb = new T.Mesh(lg, lining); lb.position.set(boardMid + 0.006, -0.0004, 0); lb.receiveShadow = true; book.add(lb);
     // hardware on the cover: a screw at each corner, two hinges at the spine
-    [[0.045, -1], [0.045, 1], [CW - 0.07, -1], [CW - 0.07, 1]].forEach(([a, s], i) => screw(front, a, CT, s * (CH / 2 - 0.048), 0.0095, 0.5 + i * 1.3));
+    [[0.045, -1], [0.045, 1], [CW - 0.07, -1], [CW - 0.07, 1]].forEach(([a, s], i) => [front, rear].forEach((g) => screw(g, a, CT, s * (CH / 2 - 0.048), 0.0095, 0.5 + i * 1.3)));
     const dot = new T.MeshStandardMaterial({ color: 0x3a3b3d, metalness: 0.8, roughness: 0.5 });
-    [HOOK.z, -HOOK.z].forEach((z) => {
-      const pm = new T.Mesh(plate(0.078, 0.128, 0.004, 0.005, 0.0012), satin); pm.position.set(0.016, CT, z); pm.castShadow = pm.receiveShadow = true; front.add(pm);
-      [[0.012, -0.04], [0.04, -0.04], [0.012, 0.04], [0.04, 0.04]].forEach(([a, b]) => { const d0 = new T.Mesh(new T.CylinderGeometry(0.0075, 0.0075, 0.001, 20), dot); d0.position.set(a, CT + 0.0052, z + b); front.add(d0); });
-      const b = new T.Mesh(new T.CylinderGeometry(0.0085, 0.0085, 0.128, 20), satin); b.rotation.x = PI / 2; b.position.set(-0.026, CT - 0.004, z); b.castShadow = true; front.add(b);
-    });
+    [front, rear].forEach((side) => [HOOK.z, -HOOK.z].forEach((z) => {
+      const pm = new T.Mesh(plate(0.078, 0.128, 0.004, 0.005, 0.0012), satin); pm.position.set(0.016, CT, z); pm.castShadow = pm.receiveShadow = true; side.add(pm);
+      [[0.012, -0.04], [0.04, -0.04], [0.012, 0.04], [0.04, 0.04]].forEach(([a, b]) => { const d0 = new T.Mesh(new T.CylinderGeometry(0.0075, 0.0075, 0.001, 20), dot); d0.position.set(a, CT + 0.0052, z + b); side.add(d0); });
+      const b = new T.Mesh(new T.CylinderGeometry(0.0085, 0.0085, 0.128, 20), satin); b.rotation.x = PI / 2; b.position.set(-0.026, CT - 0.004, z); b.castShadow = true; side.add(b);
+    }));
     // an elastic cord from the upper ring to a catch at the far edge
     const catchZ = 0.045, cz1 = new T.Mesh(plate(0.042, 0.135, 0.004, 0.005, 0.0012), satin); cz1.position.set(CW - 0.03, CT, catchZ); cz1.receiveShadow = true; front.add(cz1);
     [-0.047, 0.047].forEach((b) => { const d0 = new T.Mesh(new T.CylinderGeometry(0.0062, 0.0062, 0.001, 20), dot); d0.position.set(CW - 0.034, CT + 0.0052, catchZ + b); front.add(d0); });
@@ -690,7 +760,7 @@ export function openBook(opts) {
       })
     ];
     // with the cover laid open the keyring is behind it
-    const hidden = () => cover.still && cover.th[0] > 3;
+    const hidden = () => cover.still && cover.th[0] > 3 && !(orb.on || turnedOff() > 0.01);
     const G = 7.5, down = [0, -0.3 * G, G];
     const lift = new Map(pts.map((p) => [p, 0.011]));      // how far each stays off the metal
     lift.set(charms[1].tip, 0.021);
@@ -708,7 +778,7 @@ export function openBook(opts) {
       for (let i = 1; i < pts.length; i++) {
         const p = pts[i], vx = (p.x - p.px) * keep, vy = (p.y - p.py) * keep, vz = (p.z - p.pz) * keep;
         p.px = p.x; p.py = p.y; p.pz = p.z;
-        p.x += vx + down[0] * dt * dt; p.y += vy + down[1] * dt * dt; p.z += vz + down[2] * dt * dt;
+        p.x += vx + (down[0] + swing) * dt * dt; p.y += vy + down[1] * dt * dt; p.z += vz + down[2] * dt * dt;
         e = Math.max(e, (vx * vx + vy * vy + vz * vz) / (dt * dt));
       }
       if (held) { const p = held.p, k = 1 - Math.exp(-38 * dt); p.x += (held.x - p.x) * k; p.y += (closedY + CT + 0.05 - p.y) * k; p.z += (held.z - p.z) * k; }
@@ -770,8 +840,11 @@ export function openBook(opts) {
     }
     function push(p, vx, vz) { p.px -= vx; p.pz -= vz; live = 1; }
     function knock(k) { charms.forEach((c, i) => { push(c.tip, k * (0.6 + i * 0.35) * 0.0045, -Math.abs(k) * 0.0022); c.spin[1] += k * (i % 2 ? -5 : 6); }); push(hub, k * 0.002, 0); }
+    // carried along when the book is turned in the hand
+    let swing = 0;
+    function sway(a) { if (!orb.on || hidden()) return; swing = clamp(-a * 0.016, -3, 3); if (Math.abs(swing) > 0.05) live = Math.max(live, 0.01); }
     const paint = (im) => { if (im) { artMat.map = artMat.emissiveMap = tex(im); artMat.emissive.set(0xffffff); artMat.emissiveIntensity = 0.06; artMat.needsUpdate = true; } };
-    return { paint, step, pose, find, push, knock, hold: (h) => { held = h; if (h) live = 1; }, held: () => held, busy: () => live > 0.00006, wake: () => { live = 1; } };
+    return { paint, sway, step, pose, find, push, knock, hold: (h) => { held = h; if (h) live = 1; }, held: () => held, busy: () => live > 0.00006, wake: () => { live = 1; } };
   })();
 
   // ───────── leaves ─────────
@@ -845,6 +918,26 @@ export function openBook(opts) {
   const cam = { x: [0, 0], z: [0, 0], d: [0, 0], set: false };
   // On the closed book the camera looks at the cover, on the open one at the whole spread. On a screen held upright a
   // spread would be small, so there it stays close to one page at a time (focus: 1 the right-hand page, -1 the left).
+  // Looked at from any side: orb.a is how far round (about the length of the page), orb.b how far up or down. The light goes
+  // round with the reader, as if the book were turned in the hand, and the table is left out while it is off its face.
+  const orb = { on: false, a: [0, 0], b: [0, 0], ga: 0, gb: 0, back: true, far: [0, 0] };
+  const SUN = sun.position.clone(), qo = new T.Quaternion(), qa = new T.Quaternion(), qb = new T.Quaternion(), AX = new T.Vector3(1, 0, 0), AZ = new T.Vector3(0, 0, 1);
+  const turnedOff = () => Math.abs(orb.a[0]) + Math.abs(orb.b[0]);
+  function stepOrb(dt) {
+    const k = orb.back ? 5 : 13, va = orb.a[1];
+    spring(orb.a, orb.ga, k, dt); spring(orb.b, orb.gb, k, dt); spring(orb.far, orb.on ? 1 : 0, 5, dt);
+    key.sway((orb.a[1] - va) / dt);
+    if (orb.back && Math.abs(orb.a[0]) + Math.abs(orb.b[0]) + Math.abs(orb.a[1]) + Math.abs(orb.b[1]) < 0.0006) orb.a = [0, 0], orb.b = [0, 0];
+    return Math.abs(orb.a[0] - orb.ga) + Math.abs(orb.b[0] - orb.gb) + Math.abs(orb.a[1]) + Math.abs(orb.b[1]) + Math.abs(orb.far[1]) > 0.0006;
+  }
+  // back to the front, the short way round
+  function face() { const full = 2 * PI, n = Math.round(orb.a[0] / full) * full; orb.a[0] -= n; orb.ga = orb.gb = 0; orb.back = true; wake(); }
+  function spin(on) {
+    if (orb.on === on) return;
+    orb.on = on; box.classList.toggle('spin', on); spinB.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (!on) face();
+    say(); wake();
+  }
   function camGoal() {
     const vh = 2 * Math.tan(camera.fov * PI / 360), aspect = view.w / view.h, use = (view.h - padT() - PAD_B) / view.h;
     const deep = (CH + 0.2) * Math.sin(EL) + 0.05, e = smooth(cover.th[0] / PI);
@@ -852,7 +945,7 @@ export function openBook(opts) {
     // from the spine to the tabs at the far edge
     const l = 0.075, r = GUT + SW + 0.02, one = dist(l + r + 0.03), mid = (r - l) / 2;
     const c = { x: narrow() ? mid : CW / 2 + 0.012, d: one };
-    const o = narrow() ? { x: focus * mid, d: one } : { x: 0, d: dist(2 * r + 0.06) };
+    const o = narrow() && !orb.on ? { x: focus * mid, d: one } : { x: 0, d: dist(2 * r + 0.06) };
     return { x: lerp(c.x, o.x, e), z: 0.012, d: lerp(c.d, o.d, e) };
   }
   function stepCam(dt) {
@@ -863,9 +956,15 @@ export function openBook(opts) {
   }
   function placeCam() {
     const d = cam.d[0];
-    camera.position.set(cam.x[0], d * Math.sin(EL), cam.z[0] + d * Math.cos(EL));
-    camera.lookAt(cam.x[0], 0, cam.z[0]);
-    camera.near = d * 0.5; camera.far = d * 1.6; camera.updateProjectionMatrix();
+    qo.multiplyQuaternions(qa.setFromAxisAngle(AZ, orb.a[0]), qb.setFromAxisAngle(AX, orb.b[0]));
+    const mid = orb.far[0] * lerp(closedY / 2, 0.02, smooth(cover.th[0] / PI)), D = d * (1 + 0.1 * orb.far[0]);
+    camera.position.set(0, D * Math.sin(EL), D * Math.cos(EL)).applyQuaternion(qo); camera.position.x += cam.x[0]; camera.position.y += mid; camera.position.z += cam.z[0];
+    camera.up.set(0, 0, -1).applyQuaternion(qo);
+    camera.lookAt(cam.x[0], mid, cam.z[0]);
+    camera.near = D * 0.5; camera.far = D * 1.6; camera.updateProjectionMatrix();
+    sun.position.copy(SUN).applyQuaternion(qo); scene.environmentRotation.setFromQuaternion(qo);
+    const off = 1 - smooth(turnedOff() * 3.2); scene.environmentIntensity = ENV * (1.7 - 0.7 * off); ground.material.opacity = GROUND * off; ground.visible = off > 0.01;
+    patches.forEach((m) => { m.material.opacity *= off; m.visible = off > 0.01; });
   }
   function resize() {
     const r = stage.getBoundingClientRect();
@@ -895,6 +994,7 @@ export function openBook(opts) {
       tilt.z[1] += kick * 0.02;
       spring(tilt.x, tilt.gx, 6, DT); spring(tilt.z, tilt.gz, 6, DT);
       placeCover(); book.rotation.set(tilt.x[0], 0, tilt.z[0]); book.updateMatrixWorld();
+      if (stepOrb(DT)) moving = true;
       if (stepCam(DT)) moving = true;
       key.step(DT);
     }
@@ -907,12 +1007,12 @@ export function openBook(opts) {
   }
 
   // ───────── turning ─────────
+  function say() { hint.textContent = ui(orb.on ? 'book_free' : turned === 0 ? 'book_open' : 'book_turn'); spinB.lastChild.textContent = ui(orb.on ? 'book_front' : 'book_spin'); }
   function setTurned(n, dir) {
     turned = clamp(n, 0, leaves.length);
     // turning on, read the left-hand page first (the inside of the cover has nothing to read); turning back, the right
     focus = dir > 0 && turned >= 2 ? -1 : 1;
-    hint.textContent = turned === 0 ? ui('book_open') : ui('book_turn');
-    wake();
+    say(); wake();
   }
   function forward() { if (turned < leaves.length) { go(turned, PI); setTurned(turned + 1, 1); } }
   function backward() { if (turned > 0) { go(turned - 1, 0); setTurned(turned - 1, -1); } }
@@ -966,11 +1066,13 @@ export function openBook(opts) {
   const KEYY = closedY + CT + 0.02;        // the height at which the keyring lies on the closed cover
   canvas.addEventListener('pointerdown', (ev) => {
     if (dragging || !ready) return;
+    if (orb.on) { dragging = { id: ev.pointerId, orbit: true, sx: ev.clientX, sy: ev.clientY, moved: false }; grab(ev); return; }
     const p = at(ev), base = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, moved: false };
     const shut = cover.th[0] < 0.2, k = at(ev, KEYY), charm = shut && key.find(k, ev.pointerType === 'mouse' ? 0.07 : 0.095);
     if (charm) { dragging = Object.assign(base, { charm }); key.hold({ p: charm, x: k.x, z: k.z }); }
     else {
-      if (Math.abs(p.z) > CH / 2 + 0.06 || Math.abs(p.x) > GUT + SW + 0.05) return;
+      // a drag that starts beside the book turns the whole of it
+      if (Math.abs(p.z) > CH / 2 + 0.06 || p.x > GUT + SW + 0.05 || p.x < (turned ? -(GUT + SW + 0.05) : -0.09)) { dragging = Object.assign(base, { orbit: true, start: true }); grab(ev); return; }
       const tab = tabAt(p);
       if (tab >= 0) dragging = Object.assign(base, { tab });
       else {
@@ -980,14 +1082,22 @@ export function openBook(opts) {
         dragging = Object.assign(base, { i, fwd, s: clamp(Math.abs(p.x) - (i ? GUT : 0), 0.36, i ? W : CW), y: 0, gz: clamp(p.z, -H / 2, H / 2), g0: leaves[i].gz });
       }
     }
-    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
-    wake();
+    grab(ev);
   });
+  function grab(ev) { try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} orb.lx = ev.clientX; orb.ly = ev.clientY; orb.t = ev.timeStamp; orb.va = orb.vb = 0; wake(); }
+  // the book follows the finger; let go, it runs on a little and settles
+  const UP = 1.35;
+  function orbit(ev) {
+    const k = 2.9 / Math.min(view.w, view.h * 1.1), da = -(ev.clientX - orb.lx) * k, db = -(ev.clientY - orb.ly) * k, dt = Math.max(8, ev.timeStamp - orb.t) / 1000, m = Math.exp(-dt * 22);
+    orb.back = false; orb.ga += da; orb.gb = clamp(orb.gb + db, -UP, UP);
+    orb.va = lerp(da / dt, orb.va, m); orb.vb = lerp(db / dt, orb.vb, m); orb.lx = ev.clientX; orb.ly = ev.clientY; orb.t = ev.timeStamp;
+  }
+  let tapped = 0;
   canvas.addEventListener('pointermove', (ev) => {
     if (!ready) return;
     const D = dragging, p = at(ev);
     if (!D) {
-      if (ev.pointerType !== 'mouse' || reduced) return;
+      if (ev.pointerType !== 'mouse' || reduced || orb.on) return;
       // the book leans very slightly towards the pointer, and a charm brushed in passing swings
       const r = canvas.getBoundingClientRect();
       tilt.gz = -((ev.clientX - r.left) / r.width - 0.5) * 0.07; tilt.gx = ((ev.clientY - r.top) / r.height - 0.5) * 0.06;
@@ -999,6 +1109,7 @@ export function openBook(opts) {
     if (ev.pointerId !== D.id) return;
     if (D.charm) { const k = at(ev, KEYY); key.hold({ p: D.charm, x: k.x, z: k.z }); D.moved = true; wake(); return; }
     if (!D.moved && Math.hypot(ev.clientX - D.sx, ev.clientY - D.sy) < 6) return;
+    if (D.orbit) { if (!D.moved) { tilt.gx = tilt.gz = 0; spin(true); D.moved = true; } orbit(ev); wake(); return; }
     D.moved = true;
     if (D.tab != null) return;
     const L = leaves[D.i]; L.still = false; L.wait = 0; L.landed = false; L.drag = angleFor(D, ev);
@@ -1009,6 +1120,11 @@ export function openBook(opts) {
     const D = dragging; if (!D || ev.pointerId !== D.id) return;
     dragging = null;
     try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
+    if (D.orbit) {
+      if (D.moved) { const run = Math.exp(-Math.max(0, ev.timeStamp - orb.t) / 60) * (reduced ? 0 : 0.22); orb.ga += clamp(orb.va, -14, 14) * run; orb.gb = clamp(orb.gb + clamp(orb.vb, -14, 14) * run, -UP, UP); tapped = 0; }
+      else if (ev.timeStamp - tapped < 380) { tapped = 0; spin(false); } else tapped = ev.timeStamp;
+      wake(); return;
+    }
     if (D.charm) { key.hold(null); wake(); return; }
     if (D.tab != null) { if (!D.moved) jump(D.tab); return; }
     if (!D.moved) {
@@ -1037,6 +1153,8 @@ export function openBook(opts) {
   function pop() { stepped = false; close(); }
   window.addEventListener('popstate', pop);
   box.querySelector('.book-x').addEventListener('click', () => close());
+  // the button starts it with a slow quarter turn, so it is plain what it does
+  spinB.addEventListener('click', () => { if (!ready) return; if (orb.on) spin(false); else { spin(true); orb.back = true; orb.ga = -0.62; orb.gb = 0.3; wake(); } });
   const ro = new ResizeObserver(resize); ro.observe(stage);
 
   let closed = false;
@@ -1061,9 +1179,10 @@ export function openBook(opts) {
   posts.forEach((x) => x.media.forEach((it) => all.push(it)));
   const texts = [title, name].concat(posts.map((x) => [opts.tx(x, 'title'), opts.tx(x, 'place'), opts.tx(x, 'text'), when(x.date)].join(' ')),
     all.map((it) => opts.tx(it, 'place') + opts.tx(it, 'caption'))).join(' ') + '0123456789';
-  const fontsReady = document.fonts && document.fonts.load ? Promise.all([680, 650, 620, 500, 400].map((w) => font(w, 40)).concat(titleFont(40)).map((f) => document.fonts.load(f, texts).catch(() => {}))) : Promise.resolve();
+  const fontsReady = document.fonts && document.fonts.load ? Promise.all([680, 650, 620, 500, 400].map((w) => font(w, 40)).concat(titleFont(40), coverFont(40)).map((f) => document.fonts.load(f, texts).catch(() => {}))) : Promise.resolve();
   const charmReady = loadImg(new URL(CHARM.img, import.meta.url).href).then(key.paint);
-  Promise.all([fontsReady, charmReady].concat(all.map((it) => loadImg(src(it.src || it.poster || '')).then((im) => {
+  const stickersReady = stickers.map((t) => loadImg(src(t.src)).then((im) => { t._img = im; }));
+  Promise.all([fontsReady, charmReady].concat(stickersReady, all.map((it) => loadImg(src(it.src || it.poster || '')).then((im) => {
     it._img = im; it._r = im ? im.naturalWidth / im.naturalHeight : 3 / 4;
     it._cap = (opts.tx(it, 'caption') || opts.tx(it, 'place') || '').trim();
   })))).then(() => {

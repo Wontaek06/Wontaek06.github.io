@@ -339,6 +339,7 @@ content:
           - { name: place_ko, label: "장소 (한국어, 선택, 예: 미국 버클리)", type: string }
           - { name: text, label: "글 (영어, 두세 문장)", type: text }
           - { name: text_ko, label: "글 (한국어, 두세 문장)", type: text }
+          - { name: stickers, label: "책에 붙일 스티커 (선택)", type: image, list: true, options: { media: images }, description: "배경이 투명한 PNG를 올리면 흰 테두리를 둘러 책의 이 글 쪽에 붙입니다. 한 쪽에 두 개까지 들어갑니다." }
           - name: media
             label: "사진 · 영상 (1~3개)"
             type: object
@@ -349,5 +350,6 @@ content:
               - { name: caption, label: "사진 설명 (영어, 선택)", type: string }
               - { name: caption_ko, label: "사진 설명 (한국어, 선택)", type: string }
               - { name: strip, label: "메인 페이지 띠에 보이기 (3장)", type: boolean, description: "켠 사진·영상만 최대 3개 나옵니다. 하나도 켜지 않으면 제목과 더 보기만 보입니다." }
+              - { name: stickers, label: "책에서 이 사진 옆에 붙일 스티커 (선택)", type: image, list: true, options: { media: images }, description: "배경이 투명한 PNG, 최대 2개. 흰 테두리와 그림자는 저절로 생깁니다." }
               - { name: thumb, label: "띠에 쓸 잘린 사진 (선택)", type: image, options: { media: images }, description: "비워도 됩니다. 띠에서 사진의 일부만 보이게 하고 싶을 때 잘라 둔 사진을 올립니다." }
               - { name: poster, label: "영상 첫 장면 사진 (선택)", type: image, options: { media: images }, description: "비워도 됩니다. 있으면 영상이 뜨기 전에 이 사진이 먼저 보입니다." }

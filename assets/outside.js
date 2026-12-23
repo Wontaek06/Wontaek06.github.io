@@ -247,7 +247,8 @@
       b.removeAttribute('aria-busy');
       bookOpen = m.openBook({
         posts: shown.filter(function (x) { return x.media.length; }), lang: lang, ui: ui, src: src, when: when, tx: tx,
-        title: ui('sec_outside'), name: tx(DATA.profile || {}, 'name'),
+        title: window.I18N.en.sec_outside,     // stamped on the cover, in English in both languages
+        stickers: (DATA.outside || {}).stickers || [], name: tx(DATA.profile || {}, 'name'),
         onClose: function () { bookOpen = null; try { b.focus({ preventScroll: true }); } catch (e) {} }
       });
     }).catch(function () { b.removeAttribute('aria-busy'); bookOpen = null; });
