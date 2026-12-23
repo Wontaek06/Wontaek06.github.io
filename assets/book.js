@@ -1129,7 +1129,7 @@ export function openBook(opts) {
   // the book follows the finger; let go, it runs on a little and settles
   const UP = 1.35;
   function orbit(ev) {
-    const k = 2.9 / Math.min(view.w, view.h * 1.1), da = -(ev.clientX - orb.lx) * k, db = -(ev.clientY - orb.ly) * k, dt = Math.max(8, ev.timeStamp - orb.t) / 1000, m = Math.exp(-dt * 22);
+    const k = 2.9 / Math.min(view.w, view.h * 1.1), da = (ev.clientX - orb.lx) * k, db = -(ev.clientY - orb.ly) * k, dt = Math.max(8, ev.timeStamp - orb.t) / 1000, m = Math.exp(-dt * 22);
     orb.back = false; orb.ga += da; orb.gb = clamp(orb.gb + db, -UP, UP);
     orb.va = lerp(da / dt, orb.va, m); orb.vb = lerp(db / dt, orb.vb, m); orb.lx = ev.clientX; orb.ly = ev.clientY; orb.t = ev.timeStamp;
   }
